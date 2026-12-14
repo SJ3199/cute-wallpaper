@@ -1,0 +1,94 @@
+{
+  "theme": "秋日小猫",
+  "keywords": [
+    "秋日小猫"
+  ],
+  "palette": "autumn",
+  "main_motifs": [
+    {
+      "type": "cat",
+      "fill": "#EDEEF2",
+      "stroke": "#4E7D3A",
+      "accessory": "bow",
+      "face": "happy",
+      "ear": "#A67C52"
+    },
+    {
+      "type": "cat",
+      "fill": "#F2B8C6",
+      "stroke": "#8A5A44",
+      "accessory": "star",
+      "face": "o",
+      "ear": "#8A5A44"
+    },
+    {
+      "type": "cat",
+      "fill": "#F7E3C3",
+      "stroke": "#D99A4E",
+      "accessory": "bow",
+      "face": "sleepy",
+      "ear": "#C49A72"
+    },
+    {
+      "type": "cat",
+      "fill": "#F0CBA6",
+      "stroke": "#B98A5E",
+      "accessory": "none",
+      "face": "tongue",
+      "ear": "#6E4E34"
+    },
+    {
+      "type": "cat",
+      "fill": "#9A8448",
+      "stroke": "#7A4A2E",
+      "accessory": "hearts",
+      "face": "happy",
+      "ear": "#A67C52"
+    },
+    {
+      "type": "cat",
+      "fill": "#FFFFFF",
+      "stroke": "#B9BDC4",
+      "accessory": "party",
+      "face": "glasses",
+      "ear": "#8A5A44"
+    },
+    {
+      "type": "cat",
+      "fill": "#FFF0B8",
+      "stroke": "#F2B879",
+      "accessory": "star",
+      "face": "o",
+      "ear": "#C49A72"
+    },
+    {
+      "type": "cat",
+      "fill": "#B9B77E",
+      "stroke": "#5E4630",
+      "accessory": "bow",
+      "face": "happy",
+      "ear": "#6E4E34"
+    }
+  ],
+  "fillers": [
+    "star",
+    "bow",
+    "fish",
+    "roundtree",
+    "leaf",
+    "sprig",
+    "flower",
+    "dots"
+  ],
+  "backgrounds": [
+    "blobs",
+    "warm",
+    "ghost"
+  ],
+  "canvas": [
+    1440,
+    2560
+  ],
+  "main_count": 28,
+  "seed": 69229
+}

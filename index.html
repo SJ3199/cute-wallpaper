@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cute壁纸</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#171310;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;overflow:hidden}
+img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#stage{display:flex;align-items:center;justify-content:center;gap:clamp(14px,3vw,32px);height:100dvh;max-width:1400px;margin:0 auto;padding:24px clamp(24px,6vw,96px) 84px}
+.panel{position:relative;aspect-ratio:1179/2556;width:min(calc((100vw - 160px)/3),calc((100dvh - 120px)*1179/2556));border-radius:18px;overflow:hidden;background:#241d18;cursor:pointer;box-shadow:0 18px 48px rgba(0,0,0,.45);flex:none}
+.panel .bgimg,.panel .fgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+.panel .fgimg{z-index:2}
+.panel.sel{outline:2px solid #f6b8c8;outline-offset:2px}
+.panel>span{display:none;position:absolute;left:10px;top:10px;z-index:3;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);padding:4px 10px;border-radius:999px;font-size:12px}
+#track{display:contents}
+#mobile{display:none}
+.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;z-index:5;max-width:96vw}
+.bar button,.bar a{background:rgba(20,20,20,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:9px 18px;font-size:14px;cursor:pointer;white-space:nowrap;text-decoration:none}
+.bar button:active{background:rgba(255,255,255,.28)}
+#dlBtn{background:#f6b8c8;color:#241d18;font-weight:700;border-color:transparent}
+#grid{position:fixed;inset:0;background:rgba(10,10,10,.92);backdrop-filter:blur(16px);z-index:9;padding:20px clamp(20px,6vw,96px) calc(20px + env(safe-area-inset-bottom));overflow-y:auto;display:none}
+#grid.open{display:block}
+#grid .wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;align-items:center}
+#grid h2{font-size:17px;margin:4px 0 14px;text-align:center}
+#closeGrid{position:fixed;top:calc(16px + env(safe-area-inset-top));right:18px;z-index:10;background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:15px;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,160px));gap:16px;justify-content:center;width:100%}
+.card{cursor:pointer}
+.card img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:14px;display:block}
+.card p{font-size:12px;margin-top:6px;text-align:center;color:#ddd}
+.card.on img{outline:2px solid #f6b8c8}
+@media(max-width:640px){
+ #stage{padding:10px 0 76px;touch-action:pan-y}
+ #track{display:none}
+ #mobile{display:block;position:relative;aspect-ratio:1179/2556;width:min(96vw,calc((100dvh - 96px)*1179/2556));border-radius:16px;overflow:hidden;background:#241d18;box-shadow:0 18px 48px rgba(0,0,0,.45)}
+ #bgTrack{position:absolute;inset:0;display:flex;will-change:transform;transform:translate3d(-100%,0,0);backface-visibility:hidden}
+ #bgTrack .slide{flex:0 0 100%;height:100%}
+ #bgTrack img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+ #fgLayer{position:absolute;inset:0;z-index:2}
+ #fgLayer img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}#fgNext{opacity:0}
+ #bgLabel{position:absolute;left:10px;top:10px;z-index:3;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);padding:4px 10px;border-radius:999px;font-size:12px}
+ .bar{gap:6px;padding:7px 8px}
+ .bar button,.bar a{padding:8px 11px;font-size:13px}
+}
+
+@font-face{font-family:'LockClock';src:url(data:font/ttf;base64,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ZS4gTG9jYWwgc3R1ZHkgYXNzZXQ7IHJlZGlzdHJpYnV0aW9uIHJpZ2h0cyByZXF1aXJlIHNlcGFyYXRlIHZlcmlmaWNhdGlvbi4AUgBlAGYAZQByAGUAbgBjAGUALQBvAHUAdABsAGkAbgBlACAAcwB0AHUAZAB5ADsAIABSAGUAZgBlAHIAZQBuAGMAZQBkACAAUwBGACAAUAByAG8AIABEAGkAcwBwAGwAYQB5ADsAIABvAHIAaQBnAGkAbgBhAGwAIAB0AHkAcABlAGYAYQBjAGUAIAByAGkAZwBoAHQAcwAgAGEAcgBlACAAbgBvAHQAIABlAHMAdABhAGIAbABpAHMAaABlAGQALgAgAE4AbwB0ACAAYQAgAGMAbwBtAG0AZQByAGMAaQBhAGwALQB1AHMAZQAgAGwAaQBjAGUAbgBzAGUALgBMAG8AYwBrACAAQwBsAG8AYwBrACAATABvAGMAYQBsACAAUwB0AHUAZAB5AFIAZQBnAHUAbABhAHIATABvAGMAawBDAGwAbwBjAGsALQBMAG8AYwBhAGwAUwB0AHUAZAB5AC0AMgBMAG8AYwBrACAAQwBsAG8AYwBrACAATABvAGMAYQBsACAAUwB0AHUAZAB5ACAAUgBlAGcAdQBsAGEAcgBWAGUAcgBzAGkAbwBuACAAMgAuADAAMAAwAEwAbwBjAGsAQwBsAG8AYwBrAEwAbwBjAGEAbABTAHQAdQBkAHkALQBSAGUAZwB1AGwAYQByAEQAaQBnAGkAdABzACAAcgBlAGQAcgBhAHcAbgAgAHcAaQB0AGgAIABhAG4AYQBsAHkAdABpAGMAIABjAHUAcgB2AGUAcwAgAGYAcgBvAG0AIABhACAAdAByAGEAYwBlAGQAIAByAGUAZgBlAHIAZQBuAGMAZQAuACAATABvAGMAYQBsACAAcwB0AHUAZAB5ACAAYQBzAHMAZQB0ADsAIAByAGUAZABpAHMAdAByAGkAYgB1AHQAaQBvAG4AIAByAGkAZwBoAHQAcwAgAHIAZQBxAHUAaQByAGUAIABzAGUAcABhAHIAYQB0AGUAIAB2AGUAcgBpAGYAaQBjAGEAdABpAG8AbgAuAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAABAgEDAQQBBQEGAQcBCAEJAQoBCwEMATABMQEyATMBNAE1ATYBNwE4ATkBOg==) format('truetype');font-weight:400}
+/* lockscreen glass preview calibrated; fixed iPhone ratio 1179x2556 (~19.5:9), no adaptive stretch */
+.panel,#mobile{container-type:size}
+.lock{transform:translateZ(0);contain:layout paint;--glass-blur:blur(calc(1.54cqw + var(--lock-blur,.5)*4.62cqw));--glass-bg:linear-gradient(rgba(255,255,255,.28),rgba(226,224,224,calc(var(--lock-mist,.5)*.55)) 45%,rgba(0,0,0,.10));--glass-border:.26cqw solid rgba(255,255,255,calc(var(--lock-rim,.5)*.76));--glass-shadow:none;position:absolute;inset:0;z-index:4;pointer-events:none;color:var(--lock-ink,#fff);font-family:-apple-system,"SF Pro Display","PingFang SC",sans-serif}
+.lock .dim{position:absolute;inset:0;background:#000;opacity:var(--lock-dim,0)}
+.lock .status{position:absolute;top:3.03cqh;left:8cqw;right:7cqw;height:0;display:flex;justify-content:space-between;align-items:center;font-size:4.2cqw;font-weight:500;line-height:1;white-space:nowrap}.lock .status>span{flex:none}.lock .status .icons{display:flex;margin-left:auto;gap:2.6cqw;align-items:center}.lock .status svg{display:block;height:auto;flex:none}.lock .status .sig{width:4.9cqw}.lock .status .wifi{width:5.4cqw}.lock .status .bat{width:7.7cqw}
+.lock .island{position:absolute;top:1.21cqh;background:rgba(8,10,14,.96);left:50%;transform:translateX(-50%);width:26cqw;height:3.98cqh;border-radius:999px}
+.lock .dt{position:absolute;top:8.6cqh;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:1.4cqh}
+.lock .date{text-align:center;font-size:5.5cqw;line-height:1.2;font-weight:300;letter-spacing:.01em;text-shadow:none}
+.lock .clock{position:relative;width:100%;height:calc(58cqw*var(--lock-clock,1)*1.06)}
+.lock .clock i{position:absolute;inset:0;display:block;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center top;mask-position:center top;-webkit-mask-size:auto 100%;mask-size:auto 100%}
+.lock .clock .rim{background:rgba(255,255,255,calc(var(--lock-rim,.5)*.76));-webkit-mask-image:var(--clock-rim-mask);mask-image:var(--clock-rim-mask)}
+.lock .clock .glass{background:linear-gradient(rgba(255,255,255,calc(var(--lock-bright,.7)*.38)),rgba(255,255,255,calc(var(--lock-bright,.7)*.16))),var(--glass-bg);backdrop-filter:var(--glass-blur) brightness(calc(1 + var(--lock-bright,.7)*.55));-webkit-backdrop-filter:var(--glass-blur) brightness(calc(1 + var(--lock-bright,.7)*.55));-webkit-mask-image:var(--clock-mask);mask-image:var(--clock-mask)}
+.lock .card{position:absolute;left:var(--lock-pad,10cqw);right:var(--lock-pad,10cqw);bottom:14.4cqh;height:8.2cqh;border-radius:4.6cqw;background:var(--glass-bg);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:var(--glass-border);box-shadow:var(--glass-shadow);display:flex;align-items:center;gap:3cqw;padding:0 4cqw;color:#111}
+.lock .card .ico{width:9cqw;height:9cqw;border-radius:2.4cqw;background:linear-gradient(#6ee06e,#2fbf4f);display:grid;place-items:center;font-size:5cqw;flex:none}
+.lock .card b{font-size:4cqw;line-height:1.25;display:block}.lock .card small{font-size:3.6cqw;line-height:1.25;display:block;opacity:.92}.lock .card time{margin-left:auto;font-size:3.4cqw;opacity:.85;align-self:flex-start;padding-top:2.6cqh}
+.lock .circles{position:absolute;left:0;right:0;bottom:4.2cqh;display:flex;justify-content:space-between;padding:0 15.5cqw}
+.lock .circles i{color:#111;width:13.1cqw;height:13.1cqw;border-radius:50%;background:var(--glass-bg);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);border:var(--glass-border);box-shadow:var(--glass-shadow);display:grid;place-items:center;font-style:normal;font-size:6cqw;color:#fff}
+.lock .home{position:absolute;bottom:1.1cqh;left:50%;transform:translateX(-50%);width:33cqw;height:.55cqh;border-radius:99px;background:var(--lock-ink,#fff)}
+.lock .island::after{content:'';position:absolute;right:2.2cqw;top:50%;transform:translateY(-50%);width:2.4cqw;height:2.4cqw;border-radius:50%;background:rgba(30,42,68,.85)}
+.lock .batt{position:absolute;left:var(--lock-pad,10cqw);bottom:9.5cqh;font-size:3.6cqw;color:#fff;text-shadow:none;line-height:1.5}
+.lock .batt .bar2{width:32cqw;height:1.1cqh;background:#fff;border-radius:99px;margin-top:.6cqh}
+.lock .hide{display:none!important}
+/* lockscreen glass stays live during swipe/switch: never disable backdrop-filter, or the clock/card/buttons show a wrong flat frame and pop when it returns */
+.panel{will-change:transform}
+#fgNext{will-change:opacity}
+#lockPanel{position:fixed;right:14px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:8;width:min(320px,92vw);max-height:72dvh;overflow:auto;background:rgba(24,20,18,.88);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:16px;display:none;box-shadow:0 18px 48px rgba(0,0,0,.5)}
+#lockPanel.open{display:block}
+#lockPanel h3{font-size:15px;margin-bottom:12px}
+#lockPanel label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;margin:10px 0;color:#eee}
+#lockPanel input[type=text],#lockPanel input[type=date]{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:6px 8px}
+#lockPanel input[type=range]{flex:1}#lockPanel output{width:42px;text-align:right;font-variant-numeric:tabular-nums;color:#fff;flex:none}
+#lockPanel .row{display:flex;gap:8px;margin-top:14px}
+#lockPanel button{flex:1;background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:999px;padding:9px;cursor:pointer}
+#lockBtn{background:rgba(255,255,255,.12)}
+#dlLock{background:#fff;color:#241d18;font-weight:700}
+.bar{overflow-x:auto;scrollbar-width:none}.bar::-webkit-scrollbar{display:none}
+@media(max-width:640px){.bar{max-width:98vw;gap:7px}.bar button,.bar a{padding:8px 14px}}
+.panel[draggable=true]{cursor:grab}.panel[draggable=true]:active{cursor:grabbing}.panel.dragwait{cursor:wait}
+.panel .dragimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:auto;-webkit-user-drag:element;z-index:5}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:20;background:rgba(24,20,18,.94);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:10px 18px;font-size:14px;display:none;max-width:94vw;text-align:center}
+#copyPanel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));z-index:8;width:min(420px,94vw);max-height:72dvh;overflow:auto;background:rgba(24,20,18,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:16px;display:none;box-shadow:0 18px 48px rgba(0,0,0,.5)}
+#copyPanel.open{display:block}
+#copyPanel h3{font-size:15px;margin-bottom:10px}
+#copyPanel .lbl{font-size:12px;color:#f6b8c8;margin:12px 0 4px}
+#copyPanel .txt{font-size:14px;line-height:1.65;color:#f2ece6;white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text}
+#copyPanel .row{display:flex;gap:10px;margin-top:16px;align-items:center}
+#copyPanel .row button{flex:1;background:#f6b8c8;color:#241d18;font-weight:700;border:0;border-radius:999px;padding:10px;cursor:pointer;font-size:14px}
+#copyPanel .row button:last-of-type{background:#fff}
+#copyMsg{font-size:12px;color:#bfe3c0;min-width:44px;text-align:center}
+</style></head><body>
+<main id="stage">
+  <div id="track"></div>
+  <div id="mobile">
+    <div id="bgTrack"></div>
+    <div id="fgLayer"></div>
+    <span id="bgLabel"></span>
+  </div>
+</main>
+<div id="toast"></div>
+<nav class="bar">
+  <button id="openGrid">全部</button>
+  <button id="lockBtn">设置</button><a id="dlBtn" download>原图</a><button id="dlLock">锁屏</button><button id="copyBtn">文案</button>
+</nav>
+<aside id="copyPanel"><h3>文案</h3>
+<div class="lbl">标题</div><div class="txt" id="copyTitleTxt"></div>
+<div class="lbl">内容文案</div><div class="txt" id="copyBodyTxt"></div>
+<div class="lbl">话题标签</div><div class="txt" id="copyTagsTxt"></div>
+<div class="row"><button id="copyTitleBtn">标题</button><button id="copyBodyBtn">内容</button><span id="copyMsg"></span></div></aside>
+<aside id="lockPanel"><h3>锁屏设置</h3>
+<label>时间 <input type="text" id="lkTime" maxlength="5"></label>
+<label>日期 <input type="date" id="lkDate"></label>
+<label>显示日期 <input type="checkbox" id="lkShowDate"></label>
+<label>状态栏 <input type="checkbox" id="lkShowStatus"></label>
+<label>通知卡片 <input type="checkbox" id="lkShowNotify"></label>
+<label>底部按钮 <input type="checkbox" id="lkShowBottom"></label>
+<label>时钟颜色 <select id="lkClockColor"><option value="white">白色</option><option value="black">黑色</option></select></label>
+<label>磨砂模糊 <input type="range" id="lkBlur" min="0" max="100"><output id="lkBlurVal"></output></label>
+<label>玻璃雾 <input type="range" id="lkMist" min="0" max="100"><output id="lkMistVal"></output></label>
+<label>边缘高光 <input type="range" id="lkRim" min="0" max="100"><output id="lkRimVal"></output></label>
+<label>数字内部亮度 <input type="range" id="lkBright" min="0" max="100"><output id="lkBrightVal"></output></label>
+<label>数字时钟大小 <input type="range" id="lkClockScale" min="50" max="130"><output id="lkClockScaleVal"></output></label>
+<label>数字时钟粗细 <input type="range" id="lkClockWeight" min="0" max="100"><output id="lkClockWeightVal"></output></label>
+<label>安全边距 <input type="range" id="lkSafePad" min="5" max="14" step="0.1"><output id="lkSafePadVal"></output></label>
+<label>背景压暗 <input type="range" id="lkDim" min="0" max="20" step="0.1"><output id="lkDimVal"></output></label>
+<div class="row"><button id="lkReset">重置参数</button><button id="lkClose">收起</button></div></aside>
+<section id="grid"><button id="closeGrid">‹ 返回</button><div class="wrap"><h2>全部</h2><div class="cards" id="cards"></div></div></section>
+<script>
+const BATCHES=[["01", "粉色小熊圣诞"], ["02", "三花狸花猫圣诞"], ["03", "小狗新年"], ["04", "长毛猫圣诞"], ["05", "圣诞小狐狸"], ["06", "音乐布偶猫"], ["07", "圣诞晚餐"], ["08", "工作小狗圣诞"], ["09", "画画小猫咪"], ["10", "圣诞小猪"], ["11", "雪纳瑞圣诞"], ["12", "草莓小熊"]];
+let cur=0,bg=0;
+const stage=document.getElementById('stage'),track=document.getElementById('track'),
+dlBtn=document.getElementById('dlBtn'),bgTrack=document.getElementById('bgTrack'),fgLayer=document.getElementById('fgLayer'),
+bgLabel=document.getElementById('bgLabel'),mobile=document.getElementById('mobile');
+const isMobile=()=>innerWidth<=640;
+function applyBg(dx,anim){
+  bgTrack.style.transition=anim?'transform .38s cubic-bezier(.22,.9,.28,1)':'none';
+  bgTrack.style.transform=`translateX(calc(-100% + ${dx}px))`;const fn=document.getElementById('fgNext');if(fn){const w=mobile.clientWidth||1;fn.style.opacity=Math.min(1,Math.abs(dx)/w)}
+}
+function syncMeta(){
+  const b=BATCHES[cur];
+  bgLabel.textContent=`背景 ${bg+1}`;
+  copyFill();
+  dlBtn.href=`dl-${b[0]}-${bg+1}.jpg`;
+  dlBtn.setAttribute('download',`dl-${b[0]}-${bg+1}.jpg`);
+  track.querySelectorAll('.panel').forEach((el,i)=>el.classList.toggle('sel',i===bg));
+  document.querySelectorAll('.card').forEach((c,i)=>c.classList.toggle('on',i===cur));
+}
+// ---- image preload cache: rolling window of current batch +-4 (circular) ----
+// Do NOT preload all batches. Only the current batch and the 4 batches on
+// each side of it (circular, at most 9 batches) are warmed ahead; every
+// switch rolls the window and drops not-yet-started queue entries that fell
+// outside it. Each warmed fg/bg URL gets one retained, decode()d Image in
+// _imgCache; render() clones that node (shared decoded bitmap, no network,
+// no re-decode). Current +-1 load at once, +-2..+-4 trickle in idle batches
+// (concurrency 4, nearest first); a switch target that is not cached yet
+// jumps the queue at high priority but render() never waits for it. Images
+// already loaded stay cached for reuse; they are never fetched twice.
+const _imgCache=new Map();
+function cacheImg(url,priority){
+  let e=_imgCache.get(url);
+  if(e){if(priority==='high'){try{e.img.fetchPriority='high'}catch(_){}}return e}
+  const img=new Image();img.decoding='async';
+  try{img.fetchPriority=priority||'low'}catch(_){}
+  e={img,done:false,promise:null};_imgCache.set(url,e);
+  img.src=url;
+  e.promise=(img.decode?img.decode():Promise.resolve()).catch(()=>{}).then(()=>{e.done=true});
+  return e;
+}
+function cloneImg(url,cls,alt,id){
+  const img=cacheImg(url,'high').img.cloneNode(false);
+  img.className=cls||'';img.alt=alt||'';img.draggable=false;img.decoding='async';
+  try{img.fetchPriority='high'}catch(_){}
+  if(id)img.id=id;else img.removeAttribute('id');
+  return img;
+}
+const batchUrls=b=>[`fg-${b[0]}.png`,...[1,2,3].map(i=>`bg-${b[0]}-${i}.jpg`)];
+let _preQueue=[],_preActive=0,_preScheduled=false;
+const PRELOAD_RADIUS=4;
+function pumpPreload(){
+  while(_preActive<4&&_preQueue.length){
+    const url=_preQueue.shift();
+    if(_imgCache.has(url))continue;
+    _preActive++;
+    cacheImg(url,'low').promise.then(()=>{_preActive--;schedulePreload()});
+  }
+}
+function schedulePreload(){
+  if(_preScheduled||!_preQueue.length)return;
+  _preScheduled=true;
+  const run=()=>{_preScheduled=false;pumpPreload()};
+  if(window.requestIdleCallback)requestIdleCallback(run,{timeout:800});
+  else setTimeout(run,120);
+}
+function preloadWindow(){
+  const n=BATCHES.length,seen=new Set(),queue=[];
+  // nearest first, forward before backward at the same distance
+  [0,1,-1,2,-2,3,-3,4,-4].forEach(d=>{
+    if(Math.abs(d)>PRELOAD_RADIUS||Math.abs(d)>=n&&d!==0)return;
+    const i=((cur+d)%n+n)%n;
+    if(seen.has(i))return;seen.add(i);
+    const urls=batchUrls(BATCHES[i]);
+    if(Math.abs(d)<=1)urls.forEach(u=>cacheImg(u,d===0?'high':'low'));
+    else urls.forEach(u=>{if(!_imgCache.has(u))queue.push(u)});
+  });
+  // rolling window: replace the idle queue wholesale, so batches that fell
+  // outside +-4 (e.g. after a jump via the grid) are no longer preloaded
+  _preQueue=queue;
+  schedulePreload();
+}
+function prioritizeBatch(i){batchUrls(BATCHES[i]).forEach(u=>cacheImg(u,'high'))}
+let _enterDir=0;
+function switchBatch(dir){
+  cur=(cur+dir+BATCHES.length)%BATCHES.length;bg=0;_enterDir=dir;
+  prioritizeBatch(cur);render();
+}
+let _lockHTML='';function render(){
+  const b=BATCHES[cur];if(!_lockHTML)_lockHTML=lockHTML();
+  const enterDir=_enterDir;_enterDir=0;
+  const enterAnim=(el,delay)=>{
+    // transform only, backdrop-filter stays on: the clock/card/buttons
+    // show the correct frosted glass from the first frame of the switch
+    if(enterDir&&el.animate)el.animate(
+      [{transform:`translate3d(${enterDir*22}px,0,0)`},
+       {transform:'translate3d(0,0,0)'}],
+      {duration:280,delay:delay||0,easing:'cubic-bezier(.22,.9,.28,1)',fill:'backwards'});
+  };
+  if(isMobile()){track.innerHTML='';
+    const seq=p=>{const t=BATCHES.length*3,q=((p%t)+t)%t;return[BATCHES[Math.floor(q/3)],q%3]};
+    const pos=cur*3+bg;
+    bgTrack.innerHTML='';
+    [pos-1,pos,pos+1].forEach(p=>{
+      const[bb,ii]=seq(p),slide=document.createElement('div');
+      slide.className='slide';
+      slide.append(cloneImg(`bg-${bb[0]}-${ii+1}.jpg`,'',''));
+      bgTrack.append(slide);
+    });
+    const nb=seq(pos+(window._dir||1))[0];
+    fgLayer.innerHTML='';
+    fgLayer.append(cloneImg(`fg-${b[0]}.png`,'',b[1]),
+                   cloneImg(`fg-${nb[0]}.png`,'','','fgNext'));
+    fgLayer.insertAdjacentHTML('beforeend',_lockHTML);
+    applyBg(0,false);enterAnim(mobile,0);
+  }else{bgTrack.innerHTML='';fgLayer.innerHTML='';
+    track.innerHTML='';
+    [0,1,2].forEach(i=>{
+      const p=document.createElement('div');
+      p.className='panel'+(i===bg?' sel':'');p.dataset.i=i;p.draggable=true;p.title='可拖拽到其他窗口';
+      p.append(cloneImg(`bg-${b[0]}-${i+1}.jpg`,'bgimg',''),
+               cloneImg(`fg-${b[0]}.png`,'fgimg',`${b[1]} 背景${i+1}`));
+      const label=document.createElement('span');
+      label.textContent=`背景 ${i+1}`;p.append(label);
+      p.insertAdjacentHTML('beforeend',_lockHTML);
+      const di=document.createElement('img');di.className='dragimg';di.draggable=true;di.alt='锁屏预览图，可拖拽或点击复制';p.append(di);
+      p.onclick=()=>{if(bg===+p.dataset.i)copyLockImage(+p.dataset.i);else{bg=+p.dataset.i;syncMeta()}};
+      track.append(p);enterAnim(p,i*35);
+    });
+  }
+  syncMeta();lkApply();
+  preloadWindow();
+}
+const cards=document.getElementById('cards');
+cards.innerHTML=BATCHES.map((b,i)=>`<div class="card" data-i="${i}"><img loading="lazy" src="gallery-${b[0]}-1.jpg" alt="${b[1]}"><p>${b[0]} · ${b[1]}</p></div>`).join('');
+cards.querySelectorAll('.card').forEach(c=>c.onclick=()=>{const n=+c.dataset.i;_enterDir=n===cur?0:(n>cur?1:-1);cur=n;bg=0;prioritizeBatch(cur);document.getElementById('grid').classList.remove('open');render()});
+const grid=document.getElementById('grid');
+document.getElementById('openGrid').onclick=()=>grid.classList.add('open');
+document.getElementById('closeGrid').onclick=()=>grid.classList.remove('open');
+grid.addEventListener('click',e=>{if(e.target===grid||e.target.classList.contains('wrap'))grid.classList.remove('open')});
+// mobile swipe: only background track follows finger, foreground stays fixed; tap does nothing
+let tx=0,ty=0,dx=0,dy=0,axis='',t0=0;
+stage.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;dx=0;dy=0;axis='';t0=Date.now()},{passive:true});
+stage.addEventListener('touchmove',e=>{
+  if(!isMobile()||grid.classList.contains('open'))return;
+  dx=e.touches[0].clientX-tx;dy=e.touches[0].clientY-ty;
+  if(!axis&&Math.hypot(dx,dy)>8)axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
+  if(axis==='x'){e.preventDefault();const dir=dx<0?1:-1;if(window._dir!==dir){window._dir=dir;const t=BATCHES.length*3,q=(((cur*3+bg+dir)%t)+t)%t;const fn=document.getElementById('fgNext');if(fn){const u=`fg-${BATCHES[Math.floor(q/3)][0]}.png`;cacheImg(u,'high');fn.src=u}}if(!window._raf)window._raf=requestAnimationFrame(()=>{window._raf=0;applyBg(dx,false)})}
+},{passive:false});
+stage.addEventListener('touchend',()=>{
+  if(!isMobile()||grid.classList.contains('open'))return;
+  if(axis==='x'){
+    const w=mobile.clientWidth||innerWidth,vel=Math.abs(dx)/Math.max(1,Date.now()-t0);
+    if(Math.abs(dx)>w*0.18||vel>0.45){
+      const dir=dx<0?1:-1,t=BATCHES.length*3;
+      bgTrack.style.transition='transform .32s cubic-bezier(.22,.9,.28,1)';
+      bgTrack.style.transform=`translateX(calc(${-100-dir*100}%))`;
+      const fn=document.getElementById('fgNext');if(fn){fn.style.transition='opacity .32s';fn.style.opacity=1}
+      setTimeout(()=>{const q=(((cur*3+bg+dir)%t)+t)%t;cur=Math.floor(q/3);bg=q%3;render()},330);
+    }else{applyBg(0,true);syncMeta()}
+  }else if(axis==='y'&&Math.abs(dy)>60){
+    switchBatch(dy<0?1:-1);
+  }
+},{passive:true});
+addEventListener('contextmenu',e=>{if(e.target.tagName==='IMG')e.preventDefault()});
+let _wasMobile=isMobile(),_rz;addEventListener('resize',()=>{applyBg(0,false);clearTimeout(_rz);_rz=setTimeout(()=>{if(isMobile()!==_wasMobile){_wasMobile=isMobile();render()}},150)});
+addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'){const t=BATCHES.length*3,q=(((cur*3+bg-1)%t)+t)%t;cur=Math.floor(q/3);bg=q%3;render()}
+  if(e.key==='ArrowRight'){const t=BATCHES.length*3,q=(cur*3+bg+1)%t;cur=Math.floor(q/3);bg=q%3;render()}
+  if(e.key==='Escape'){grid.classList.remove('open');document.getElementById('copyPanel').classList.remove('open')}
+});
+// desktop only: mouse click on the blank area left/right of the three panels
+// switches to previous/next batch (wraps around, back to background 1).
+// Panels, bottom bar, workbench and the grid keep their own clicks: if the
+// workbench or grid is open the click only closes/operates them, and a press
+// that moved >10px was a drag, not a click.
+function sideDir(x){
+  const ps=track.querySelectorAll('.panel');if(!ps.length)return 0;
+  if(x<ps[0].getBoundingClientRect().left)return -1;
+  if(x>ps[ps.length-1].getBoundingClientRect().right)return 1;
+  return 0;
+}
+let _sideDownX=null,_sideDownY=null;
+document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){_sideDownX=e.clientX;_sideDownY=e.clientY}},{passive:true});
+document.addEventListener('click',e=>{
+  if(isMobile()||e.button!==0)return;
+  if(e.pointerType&&e.pointerType!=='mouse')return;
+  if(grid.classList.contains('open'))return;
+  if(document.getElementById('lockPanel').classList.contains('open'))return;
+  if(e.target.closest('.panel,.bar,#lockPanel,#copyPanel,#grid,button,a,input,select'))return;
+  if(_sideDownX!==null&&Math.hypot(e.clientX-_sideDownX,e.clientY-_sideDownY)>10)return;
+  const dir=sideDir(e.clientX);if(!dir)return;
+  switchBatch(dir);
+});
+document.addEventListener('mousemove',e=>{
+  let c='';
+  if(!isMobile()&&!grid.classList.contains('open')&&!document.getElementById('lockPanel').classList.contains('open')
+    &&!e.target.closest('.panel,.bar,#lockPanel,#copyPanel,#grid,button,a,input,select')&&sideDir(e.clientX))c='pointer';
+  if(document.body.style.cursor!==c)document.body.style.cursor=c;
+},{passive:true});
+
+// ---- lockscreen glass preview (integrated, settings persist globally) ----
+const LK_KEY='lockscreen-glass.settings.v6';
+const LK_DEF={time:'18:00',date:'2026-12-10',showDate:true,showStatus:true,showBottom:true,showNotify:true,showSignature:false,signature:'',fitPhone:true,safePad:.095,clockScale:.98,clockWeight:.5,blur:0,mist:1,rim:.8,bright:.25,dim:.05,clockColor:'white'};
+let LK={...LK_DEF};
+try{const raw=localStorage.getItem(LK_KEY);if(raw)LK={...LK_DEF,...JSON.parse(raw)}}catch(e){}
+function lkSave(){try{localStorage.setItem(LK_KEY,JSON.stringify(LK))}catch(e){}}
+function lkDateLabel(iso){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!m)return'';const d=new Date(+m[1],+m[2]-1,+m[3]);const D=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],M=['January','February','March','April','May','June','July','August','September','October','November','December'];return `${D[d.getDay()]}, ${M[d.getMonth()]} ${d.getDate()}`}
+function lockHTML(){const sig='<svg class="sig" viewBox="0 0 22 14" fill="currentColor"><rect x="0" y="9" width="4" height="5" rx="1"/><rect x="6" y="6" width="4" height="8" rx="1"/><rect x="12" y="3" width="4" height="11" rx="1"/><rect x="18" y="0" width="4" height="14" rx="1"/></svg>';
+const wifi='<svg class="wifi" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 5a12 12 0 0 1 16 0"/><path d="M5 8.5a7 7 0 0 1 10 0"/><circle cx="10" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>';
+const bat='<svg class="bat" viewBox="0 0 30 14"><rect x="0.7" y="0.7" width="25" height="12.6" rx="3.6" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4"/><rect x="2.4" y="2.4" width="21.6" height="9.2" rx="2.2" fill="currentColor"/><rect x="27.4" y="4.5" width="2.4" height="5" rx="1.2" fill="currentColor" fill-opacity=".45"/></svg>';
+const flash='<svg width="46%" height="46%" viewBox="0 0 24 24" fill="rgba(255,255,255,.96)"><rect x="7" y="2" width="10" height="4" rx="1.6"/><rect x="9" y="6.5" width="6" height="15" rx="2.4"/></svg>';
+const cam='<svg width="54%" height="54%" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.96)" stroke-width="1.5"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8.5 7l1.6-2.6h3.8L15.5 7"/><circle cx="12" cy="13.5" r="3.6"/></svg>';
+const msg='<svg width="62%" height="62%" viewBox="0 0 24 24" fill="#fff"><path d="M12 3C6.5 3 2 6.9 2 11.7c0 2.7 1.5 5.1 3.8 6.6L5 22l4-2.1c.9.3 1.9.4 3 .4 5.5 0 10-3.9 10-8.6S17.5 3 12 3z"/></svg>';
+return `<div class="lock"><div class="dim"></div>
+<div class="status"><span>中国移动</span><span class="icons">${sig}${wifi}${bat}</span></div><div class="island"></div>
+<div class="dt"><div class="date"></div><div class="clock"><i class="rim"></i><i class="glass"></i></div></div>
+<div class="card"><div class="ico">${msg}</div><div><b>短信</b><small>你收到了一条短信消息</small></div><time>现在</time></div>
+<div class="circles"><i>${flash}</i><i>${cam}</i></div><div class="home"></div></div>`}
+let lkMaskKey='';
+// Single source of truth for clock glyphs: the SAME mask canvases drive the
+// web preview (CSS mask-image) and the export (canvas destination-in), so
+// digit shape/weight/colon dots can never diverge between preview and PNG.
+function lkMakeMasks(){
+  const mk=(rim)=>{const c=document.createElement('canvas');c.width=1100;c.height=700;const x=c.getContext('2d');
+    x.font='400 580px LockClock,sans-serif';x.textAlign='center';x.textBaseline='top';
+    x.translate(550,10);x.scale(1,1.15);x.lineJoin='round';x.strokeStyle='#fff';x.fillStyle='#fff';
+    const [hh,mm]=LK.time.split(':');const wT=x.measureText(LK.time).width,wH=x.measureText(hh).width,wC=x.measureText(':').width;
+    const x0=-wT/2,cx=x0+wH+wC/2,dotR=25+LK.clockWeight*13;
+    const dots=(fill)=>{[165,300].forEach(cy=>{x.beginPath();x.ellipse(cx,cy,dotR,dotR/1.15,0,0,7);fill?x.fill():x.stroke()})};
+    x.textAlign='left';
+    if(rim){x.lineWidth=LK.clockWeight*26+4;x.strokeText(hh,x0,0);x.strokeText(mm,x0+wH+wC,0);x.lineWidth=4;dots(false)}
+    else{if(LK.clockWeight>0.02){x.lineWidth=LK.clockWeight*26;x.strokeText(hh,x0,0);x.strokeText(mm,x0+wH+wC,0)}x.fillText(hh,x0,0);x.fillText(mm,x0+wH+wC,0);dots(true)}
+    return c};
+  return {glass:mk(false),rim:mk(true)};
+}
+function lkClockMask(){
+  const key=LK.time+'|'+LK.clockWeight;if(key===lkMaskKey)return;lkMaskKey=key;
+  const draw=()=>{const m=lkMakeMasks();const r=document.documentElement.style;
+    r.setProperty('--clock-mask',`url(${m.glass.toDataURL()})`);
+    r.setProperty('--clock-rim-mask',`url(${m.rim.toDataURL()})`)};
+  if(document.fonts&&document.fonts.load)document.fonts.load('400 580px LockClock').then(draw).catch(draw);else draw();
+}
+function lkApply(){
+  scheduleDragPrep();
+  const r=document.documentElement.style;
+  r.setProperty('--lock-blur',LK.blur);r.setProperty('--lock-bright',LK.bright??.7);r.setProperty('--lock-mist',LK.mist);r.setProperty('--lock-rim',LK.rim);
+  r.setProperty('--lock-dim',LK.dim);r.setProperty('--lock-clock',LK.clockScale);r.setProperty('--lock-weight',LK.clockWeight);lkClockMask();
+  r.setProperty('--lock-pad',(LK.safePad*100)+'cqw');
+  r.setProperty('--lock-clock-color',LK.clockColor==='black'?'#111':'#fff');
+  r.setProperty('--lock-ink',LK.clockColor==='black'?'#111':'#fff');
+  document.querySelectorAll('.lock').forEach(el=>{
+    el.querySelector('.date').textContent=lkDateLabel(LK.date);
+    el.querySelector('.date').classList.toggle('hide',!LK.showDate);
+    el.querySelector('.status').classList.toggle('hide',!LK.showStatus);
+    el.querySelector('.island').classList.toggle('hide',!LK.showStatus);
+    el.querySelector('.card').classList.toggle('hide',!LK.showNotify);const bt=el.querySelector('.batt');if(bt)bt.classList.toggle('hide',!LK.showNotify);
+    el.querySelector('.circles').classList.toggle('hide',!LK.showBottom);
+    el.querySelector('.home').classList.toggle('hide',!LK.showBottom);
+  });
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};
+  const chk=(id,v)=>{const e=document.getElementById(id);if(e)e.checked=!!v};
+  set('lkTime',LK.time);set('lkDate',LK.date);set('lkClockColor',LK.clockColor);
+  chk('lkShowDate',LK.showDate);chk('lkShowStatus',LK.showStatus);chk('lkShowNotify',LK.showNotify);chk('lkShowBottom',LK.showBottom);
+  set('lkBlur',LK.blur*100);set('lkMist',LK.mist*100);set('lkRim',LK.rim*100);
+  set('lkBright',(LK.bright??.7)*100);set('lkClockScale',LK.clockScale*100);set('lkClockWeight',LK.clockWeight*100);set('lkSafePad',LK.safePad*100);set('lkDim',LK.dim*100);
+  document.querySelectorAll('#lockPanel input[type=range]').forEach(e=>{const o=document.getElementById(e.id+'Val');if(o)o.textContent=Math.round((e.value-e.min)/(e.max-e.min)*100)+'%'})
+}
+function lkBind(){
+  const on=(id,fn)=>document.getElementById(id).addEventListener('input',e=>{fn(e.target);lkSave();lkApply()});
+  on('lkTime',e=>{if(/^([01]\d|2[0-3]):[0-5]\d$/.test(e.value))LK.time=e.value});
+  on('lkDate',e=>LK.date=e.value);
+  on('lkShowDate',e=>LK.showDate=e.checked);on('lkShowStatus',e=>LK.showStatus=e.checked);
+  on('lkShowNotify',e=>LK.showNotify=e.checked);on('lkShowBottom',e=>LK.showBottom=e.checked);
+  on('lkClockColor',e=>LK.clockColor=e.value);
+  on('lkBlur',e=>LK.blur=e.value/100);on('lkMist',e=>LK.mist=e.value/100);on('lkRim',e=>LK.rim=e.value/100);
+  on('lkBright',e=>LK.bright=e.value/100);
+  on('lkClockScale',e=>LK.clockScale=e.value/100);on('lkClockWeight',e=>LK.clockWeight=e.value/100);on('lkSafePad',e=>LK.safePad=e.value/100);on('lkDim',e=>LK.dim=e.value/100);
+  document.getElementById('lockBtn').onclick=()=>{document.getElementById('copyPanel').classList.remove('open');document.getElementById('lockPanel').classList.toggle('open')};
+  document.getElementById('lkClose').onclick=()=>document.getElementById('lockPanel').classList.remove('open');
+  // click/tap anywhere outside the workbench closes it; never block the click
+  // itself, so buttons keep working. lockBtn is excluded (it toggles), and a
+  // press that moved >10px was a swipe/drag, not a click, so it must not close.
+  let downX=null,downY=null,downInside=false;
+  document.addEventListener('pointerdown',e=>{downX=e.clientX;downY=e.clientY;downInside=!!e.target.closest('#lockPanel,#lockBtn,#copyPanel,#copyBtn')},{passive:true});
+  document.addEventListener('click',e=>{
+    const panel=document.getElementById('lockPanel');
+    if(!panel.classList.contains('open'))return;
+    if(e.target.closest('#lockPanel,#lockBtn,#copyPanel,#copyBtn')||downInside)return;
+    if(e.detail!==0&&downX!==null&&Math.hypot(e.clientX-downX,e.clientY-downY)>10)return;
+    panel.classList.remove('open');
+  });
+  document.getElementById('lkReset').onclick=()=>{LK={...LK_DEF};lkSave();lkApply()};
+  document.getElementById('dlLock').onclick=lkExport;
+}
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
+async function lkComposite(bgIdx){
+  if(bgIdx===undefined)bgIdx=bg;
+  // Export replicates the web CSS item by item, in the same units:
+  // cq = 1cqw of 1179, ch = 1cqh of 2556. Every formula below mirrors the
+  // .lock CSS (glass blur/bg/border, clock box, card, circles, status).
+  const b=BATCHES[cur],W=1179,H=2556,cq=W/100,ch=H/100;
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d');
+  try{
+    const img=await loadImg(`dl-${b[0]}-${bgIdx+1}.jpg`);
+    await document.fonts.load('400 580px LockClock');
+    const ink=LK.clockColor==='black'?'#111':'#fff',pad=LK.safePad*W,bright=LK.bright??.7;
+    // backdrop = cover-cropped wallpaper + dim (web: fg/bg cover + .dim overlay;
+    // backdrop-filter blurs this dimmed stack, so frost must sample it too)
+    const back=document.createElement('canvas');back.width=W;back.height=H;
+    {const bx=back.getContext('2d');const sc=Math.max(W/img.width,H/img.height),dw=img.width*sc,dh=img.height*sc;
+     bx.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);
+     if(LK.dim>0){bx.fillStyle=`rgba(0,0,0,${LK.dim})`;bx.fillRect(0,0,W,H)}}
+    x.drawImage(back,0,0);
+    // --glass-blur: blur(1.54cqw + blur*4.62cqw); clock adds brightness(1+bright*.55)
+    const radius=(1.54+LK.blur*4.62)*cq;
+    const blurredCache={};
+    const blurred=(factor)=>{
+      const key=factor.toFixed(3);if(blurredCache[key])return blurredCache[key];
+      const t=document.createElement('canvas');t.width=W;t.height=H;const tx=t.getContext('2d');
+      if(typeof tx.filter==='string'){
+        const p=Math.ceil(radius*3),pc=document.createElement('canvas');pc.width=W+2*p;pc.height=H+2*p;const px=pc.getContext('2d');
+        px.drawImage(back,p,p); // replicate edges so blur does not darken borders
+        px.drawImage(back,0,0,W,1,p,0,W,p);px.drawImage(back,0,H-1,W,1,p,p+H,W,p);
+        px.drawImage(back,0,0,1,H,0,p,p,H);px.drawImage(back,W-1,0,1,H,p+W,p,p,H);
+        tx.filter=`blur(${radius}px) brightness(${factor})`;tx.drawImage(pc,-p,-p);
+      }else{ // fallback: downscale/upscale approximates the same radius
+        const k=Math.max(1,Math.round(radius/2)),sc2=document.createElement('canvas');
+        sc2.width=Math.ceil(W/k);sc2.height=Math.ceil(H/k);sc2.getContext('2d').drawImage(back,0,0,sc2.width,sc2.height);
+        tx.imageSmoothingEnabled=true;tx.imageSmoothingQuality='high';tx.drawImage(sc2,0,0,W,H);
+        if(factor>1){tx.globalCompositeOperation='lighter';const v=Math.round((factor-1)*160);tx.fillStyle=`rgb(${v},${v},${v})`;tx.fillRect(0,0,W,H)}
+      }
+      return blurredCache[key]=t;
+    };
+    const rr=(ctx,px,py,w,h,r)=>{ctx.beginPath();ctx.roundRect(px,py,w,h,r)};
+    // glass fill: blurred backdrop clipped to shape, then --glass-bg gradient
+    // over the ELEMENT bbox (not full screen), then clock bright gradient on top.
+    const glass=(shape,bbox,brightAmt=0)=>{
+      const t=document.createElement('canvas');t.width=W;t.height=H;const tx=t.getContext('2d');
+      tx.drawImage(blurred(brightAmt?1+brightAmt*.55:1),0,0);
+      tx.globalCompositeOperation='destination-in';shape(tx);tx.fillStyle='#fff';tx.fill();
+      x.drawImage(t,0,0);
+      // gradient layer masked by the same shape (works for paths and glyph mask)
+      const gt=document.createElement('canvas');gt.width=W;gt.height=H;const gx=gt.getContext('2d');
+      let g=gx.createLinearGradient(0,bbox[1],0,bbox[1]+bbox[3]);
+      g.addColorStop(0,'rgba(255,255,255,.28)');
+      g.addColorStop(.45,`rgba(226,224,224,${LK.mist*.55})`);
+      g.addColorStop(1,'rgba(0,0,0,.10)');
+      gx.fillStyle=g;gx.fillRect(bbox[0],bbox[1],bbox[2],bbox[3]);
+      if(brightAmt){g=gx.createLinearGradient(0,bbox[1],0,bbox[1]+bbox[3]);
+        g.addColorStop(0,`rgba(255,255,255,${brightAmt*.38})`);
+        g.addColorStop(1,`rgba(255,255,255,${brightAmt*.16})`);
+        gx.fillStyle=g;gx.fillRect(bbox[0],bbox[1],bbox[2],bbox[3])}
+      gx.globalCompositeOperation='destination-in';shape(gx);gx.fillStyle='#fff';gx.fill();
+      x.drawImage(gt,0,0);
+    };
+    const border=(path)=>{x.save();x.strokeStyle=`rgba(255,255,255,${LK.rim*.76})`;x.lineWidth=.26*cq;path(x);x.stroke();x.restore()};
+    // status bar: top 3.03cqh centre, carrier left 8cqw 4.2cqw/500,
+    // icons right 7cqw gap 2.6cqw, widths 4.9/5.4/7.7cqw (SVG viewBoxes)
+    if(LK.showStatus){
+      x.fillStyle=ink;x.textAlign='left';x.textBaseline='middle';
+      x.font=`500 ${4.2*cq}px -apple-system,"SF Pro Display","PingFang SC",sans-serif`;
+      x.fillText('中国移动',8*cq,3.03*ch);
+      const iconY=3.03*ch,gap=2.6*cq;let ix=W-7*cq;
+      const batW=7.7*cq,batH=batW*14/30;ix-=batW;
+      x.save();x.translate(ix,iconY-batH/2);x.scale(batW/30,batH/14);
+      x.strokeStyle=ink;x.globalAlpha=.45;x.lineWidth=1.4;rr(x,.7,.7,25,12.6,3.6);x.stroke();x.globalAlpha=1;
+      x.fillStyle=ink;rr(x,2.4,2.4,21.6,9.2,2.2);x.fill();
+      x.globalAlpha=.45;rr(x,27.4,4.5,2.4,5,1.2);x.fill();x.restore();
+      const wifiW=5.4*cq,wifiH=wifiW*14/20;ix-=gap+wifiW;
+      x.save();x.translate(ix,iconY-wifiH/2);x.scale(wifiW/20,wifiH/14);
+      x.strokeStyle=ink;x.lineWidth=2.4;x.lineCap='round';
+      x.stroke(new Path2D('M2 5a12 12 0 0 1 16 0'));x.stroke(new Path2D('M5 8.5a7 7 0 0 1 10 0'));
+      x.fillStyle=ink;x.beginPath();x.arc(10,12,1.4,0,7);x.fill();x.restore();
+      const sigW=4.9*cq,sigH=sigW*14/22;ix-=gap+sigW;
+      x.save();x.translate(ix,iconY-sigH/2);x.scale(sigW/22,sigH/14);x.fillStyle=ink;
+      [[0,9,5],[6,6,8],[12,3,11],[18,0,14]].forEach(([rx,ry,rh])=>{rr(x,rx,ry,4,rh,1);x.fill()});x.restore();
+      // island: top 1.21cqh, 26cqw x 3.98cqh centred, lens right 2.2cqw d 2.4cqw
+      x.fillStyle='rgba(8,10,14,.96)';rr(x,W/2-13*cq,1.21*ch,26*cq,3.98*ch,3.98*ch/2);x.fill();
+      x.fillStyle='rgba(30,42,68,.85)';x.beginPath();
+      x.arc(W/2+13*cq-2.2*cq-1.2*cq,1.21*ch+1.99*ch,1.2*cq,0,7);x.fill();
+    }
+    // date + clock column: .dt top 8.6cqh, date 5.5cqw lh1.2, gap 1.4cqh,
+    // clock height 58cqw*scale*1.06, mask auto 100% centred top
+    let clockTop=8.6*ch;
+    if(LK.showDate){
+      x.fillStyle=ink;x.textAlign='center';x.textBaseline='middle';
+      x.font=`300 ${5.5*cq}px -apple-system,"SF Pro Display","PingFang SC",sans-serif`;
+      x.fillText(lkDateLabel(LK.date),W/2,clockTop+3.3*cq);
+      clockTop+=6.6*cq+1.4*ch;
+    }
+    const clockH=58*cq*LK.clockScale*1.06,maskW=clockH*1100/700,maskX=(W-maskW)/2;
+    const masks=lkMakeMasks(); // identical glyphs to web preview
+    {const t=document.createElement('canvas');t.width=W;t.height=H;const tx=t.getContext('2d');
+     tx.fillStyle=`rgba(255,255,255,${LK.rim*.76})`;tx.fillRect(0,0,W,H);
+     tx.globalCompositeOperation='destination-in';tx.drawImage(masks.rim,maskX,clockTop,maskW,clockH);
+     x.drawImage(t,0,0)}
+    glass(ctx=>{ctx.beginPath();ctx.drawImage(masks.glass,maskX,clockTop,maskW,clockH)},
+          [0,clockTop,W,clockH],bright);
+    // notify card: pad sides, bottom 14.4cqh, h 8.2cqh, radius 4.6cqw,
+    // padding 0 4cqw, gap 3cqw, ico 9cqw r2.4cqw, text 4/3.6cqw lh1.25
+    if(LK.showNotify){
+      const cardY=H-14.4*ch-8.2*ch,cardW=W-2*pad,cardH=8.2*ch;
+      const shape=ctx=>rr(ctx,pad,cardY,cardW,cardH,4.6*cq);
+      glass(shape,[pad,cardY,cardW,cardH]);border(shape);
+      const icoX=pad+4*cq,icoY=cardY+(cardH-9*cq)/2;
+      const ig=x.createLinearGradient(0,icoY,0,icoY+9*cq);
+      ig.addColorStop(0,'#6ee06e');ig.addColorStop(1,'#2fbf4f');
+      x.fillStyle=ig;rr(x,icoX,icoY,9*cq,9*cq,2.4*cq);x.fill();
+      const ms=9*cq*.62;x.save();x.translate(icoX+(9*cq-ms)/2,icoY+(9*cq-ms)/2);x.scale(ms/24,ms/24);
+      x.fillStyle='#fff';x.fill(new Path2D('M12 3C6.5 3 2 6.9 2 11.7c0 2.7 1.5 5.1 3.8 6.6L5 22l4-2.1c.9.3 1.9.4 3 .4 5.5 0 10-3.9 10-8.6S17.5 3 12 3z'));x.restore();
+      const tx0=icoX+9*cq+3*cq,textH=(4+3.6)*1.25*cq,textY=cardY+(cardH-textH)/2;
+      x.fillStyle='#111';x.textAlign='left';x.textBaseline='top';
+      x.font=`700 ${4*cq}px -apple-system,"SF Pro Display","PingFang SC",sans-serif`;
+      x.fillText('短信',tx0,textY+.5*cq);
+      x.globalAlpha=.92;x.font=`400 ${3.6*cq}px -apple-system,"SF Pro Display","PingFang SC",sans-serif`;
+      x.fillText('你收到了一条短信消息',tx0,textY+5*cq+.45*cq);x.globalAlpha=1;
+      x.globalAlpha=.85;x.textAlign='right';x.font=`400 ${3.4*cq}px -apple-system,"SF Pro Display","PingFang SC",sans-serif`;
+      x.fillText('现在',pad+cardW-4*cq,cardY+2.6*ch);x.globalAlpha=1;
+    }
+    // circles: bottom 4.2cqh, padding 0 15.5cqw, d 13.1cqw, white SVG icons
+    if(LK.showBottom){
+      const d=13.1*cq,cy=H-4.2*ch-d/2;
+      [15.5*cq+d/2,W-15.5*cq-d/2].forEach((cx0,i)=>{
+        const shape=ctx=>{ctx.beginPath();ctx.arc(cx0,cy,d/2,0,7)};
+        glass(shape,[cx0-d/2,cy-d/2,d,d]);border(shape);
+        if(i){const s=d*.54;x.save();x.translate(cx0-s/2,cy-s/2);x.scale(s/24,s/24);
+          x.strokeStyle='rgba(255,255,255,.96)';x.lineWidth=1.5;
+          rr(x,3,7,18,13,3);x.stroke();x.stroke(new Path2D('M8.5 7l1.6-2.6h3.8L15.5 7'));
+          x.beginPath();x.arc(12,13.5,3.6,0,7);x.stroke();x.restore()}
+        else{const s=d*.46;x.save();x.translate(cx0-s/2,cy-s/2);x.scale(s/24,s/24);
+          x.fillStyle='rgba(255,255,255,.96)';rr(x,7,2,10,4,1.6);x.fill();rr(x,9,6.5,6,15,2.4);x.fill();x.restore()}
+      });
+      x.fillStyle=ink;rr(x,W/2-16.5*cq,H-1.1*ch-.55*ch,33*cq,.55*ch,.275*ch);x.fill();
+    }
+    return c;
+  }catch(e){return null}
+}
+async function lkExport(){
+  const b=BATCHES[cur],c=await lkComposite();
+  if(!c){alert('锁屏预览导出失败，请重试');return}
+  const a=document.createElement('a');
+  a.download=`${b[0]}-${b[1]}-背景${bg+1}_锁屏.png`;
+  a.href=c.toDataURL('image/png');a.click();
+}
+
+
+// ---- publish copy (title/body/tags) per batch ----
+// Every new batch MUST add an entry here when it is uploaded to the gallery:
+// title (one-click copy), body + tags (copied together by the 内容 button).
+const COPY={
+"01":{title:"粉粉小熊陪你过圣诞🎄",body:"把圣诞的甜都装进手机里啦🧸\n粉色小熊戴着圣诞帽，配上棕色小爱心，锁屏一亮心情就软乎乎的。\n三张背景可以换着用，圣诞氛围直接拉满～",tags:"#手机壁纸 #锁屏壁纸 #圣诞壁纸 #粉色小熊 #可爱壁纸 #少女心壁纸 #壁纸分享"},
+"02":{title:"三花狸花猫的圣诞日常🐱",body:"三花和狸花一起过圣诞啦🎄\n咖色围巾、圣诞袜、圣诞树，冬日暖意全在这一屏。\n猫奴的锁屏，就该被小猫占满呀。",tags:"#手机壁纸 #锁屏壁纸 #猫咪壁纸 #圣诞壁纸 #三花猫 #狸花猫 #可爱壁纸 #壁纸分享"},
+"03":{title:"小狗陪你迎新年啦🐶",body:"新的一年，让小狗先对你摇尾巴✨\n软萌小狗满屏跑，好运和可爱一起到。\n换上它，新年第一屏就元气满满！",tags:"#手机壁纸 #锁屏壁纸 #小狗壁纸 #新年壁纸 #可爱壁纸 #治愈系壁纸 #壁纸分享"},
+"04":{title:"长毛猫的圣诞派对🎄",body:"加菲、波斯、长毛猫组团过圣诞🐾\n金色铃铛、鹿角、粉嫩爱心，还有流星和雪花飘飘。\n毛茸茸的锁屏，冬天看一眼都暖和。",tags:"#手机壁纸 #锁屏壁纸 #猫咪壁纸 #圣诞壁纸 #长毛猫 #可爱壁纸 #冬日壁纸 #壁纸分享"},
+"05":{title:"圣诞小狐狸来送苹果啦🦊",body:"小狐狸抱着苹果，咖啡还冒着热气☕\n小四角星闪闪的，圣诞夜的氛围感拿捏了。\n平安夜的锁屏，就选它吧。",tags:"#手机壁纸 #锁屏壁纸 #小狐狸 #圣诞壁纸 #平安夜 #可爱壁纸 #壁纸分享"},
+"06":{title:"布偶猫的音乐下午茶🎵",body:"布偶猫和黑白狸花一起听音乐啦🎶\n布丁、棒棒糖、桃心和猫咪脚印，甜度超标。\n打开手机，像走进一首软软的歌。",tags:"#手机壁纸 #锁屏壁纸 #布偶猫 #猫咪壁纸 #音乐壁纸 #可爱壁纸 #壁纸分享"},
+"07":{title:"圣诞晚餐开席啦🍗",body:"鸡腿、圣诞树、圣诞袜，还有小提琴和黑胶唱片🎻\n一桌子圣诞仪式感，全收进锁屏里。\n吃货的圣诞，就要这么热闹！",tags:"#手机壁纸 #锁屏壁纸 #圣诞壁纸 #美食壁纸 #圣诞晚餐 #可爱壁纸 #壁纸分享"},
+"08":{title:"工作小狗陪你加班🐶",body:"哈巴狗和斑点狗陪你开电脑、戴耳机、喝咖啡☕\n粉咖配色温温柔柔，加班也不孤单。\n打工人的锁屏，要可爱也要治愈。",tags:"#手机壁纸 #锁屏壁纸 #小狗壁纸 #哈巴狗 #斑点狗 #圣诞壁纸 #治愈系壁纸 #壁纸分享"},
+"09":{title:"画画小猫咪营业中🎨",body:"小猫画家支起画板，调色盘上全是春天🌈\n每一笔都软软的，锁屏像一张小画。\n喜欢画画的你，一定会心动。",tags:"#手机壁纸 #锁屏壁纸 #猫咪壁纸 #画画 #可爱壁纸 #治愈系壁纸 #壁纸分享"},
+"10":{title:"圣诞小猪公主驾到🐷",body:"大耳朵、大眼睛的小猪公主来过圣诞啦👑\n姜饼人饼干陪着她，粉粉嫩嫩超萌。\n这一屏，甜到冒泡泡。",tags:"#手机壁纸 #锁屏壁纸 #小猪壁纸 #圣诞壁纸 #姜饼人 #可爱壁纸 #少女心壁纸 #壁纸分享"},
+"11":{title:"灰白雪纳瑞的圣诞🎄",body:"灰白色雪纳瑞配深灰爱心和亮黄小星星⭐\n高级感里带一点俏皮，越看越耐看。\n小狗的圣诞，也可以很酷。",tags:"#手机壁纸 #锁屏壁纸 #雪纳瑞 #小狗壁纸 #圣诞壁纸 #高级感壁纸 #壁纸分享"},
+"12":{title:"草莓小熊甜度爆表🍓",body:"小熊戴着萌萌发卡，抱着切开的草莓和糖果🍬\n酸酸甜甜的配色，锁屏一亮就想笑。\n草莓季的手机，就该这么甜。",tags:"#手机壁纸 #锁屏壁纸 #草莓小熊 #小熊壁纸 #可爱壁纸 #少女心壁纸 #壁纸分享"}
+};
+function copyFill(){
+  const c=COPY[BATCHES[cur][0]]||{title:BATCHES[cur][1],body:'',tags:'#手机壁纸 #锁屏壁纸 #可爱壁纸 #壁纸分享'};
+  document.getElementById('copyTitleTxt').textContent=c.title;
+  document.getElementById('copyBodyTxt').textContent=c.body;
+  document.getElementById('copyTagsTxt').textContent=c.tags;
+}
+async function copyText(t,btn){
+  let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(e){
+    const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.append(ta);ta.select();
+    try{ok=document.execCommand('copy')}catch(_){}
+    ta.remove();
+  }
+  const m=document.getElementById('copyMsg');m.textContent=ok?'已复制':'复制失败';
+  clearTimeout(m._t);m._t=setTimeout(()=>m.textContent='',1600);
+}
+document.getElementById('copyBtn').onclick=()=>{
+  document.getElementById('lockPanel').classList.remove('open');
+  copyFill();
+  document.getElementById('copyPanel').classList.toggle('open');
+};
+document.getElementById('copyTitleBtn').onclick=e=>copyText(document.getElementById('copyTitleTxt').textContent,e.target);
+document.getElementById('copyBodyBtn').onclick=e=>copyText(
+  document.getElementById('copyBodyTxt').textContent+'\n'+document.getElementById('copyTagsTxt').textContent,e.target);
+// click/tap anywhere outside the copy panel closes it (same rule as workbench)
+let _cpDownX=null,_cpDownY=null,_cpDownInside=false;
+document.addEventListener('pointerdown',e=>{_cpDownX=e.clientX;_cpDownY=e.clientY;_cpDownInside=!!e.target.closest('#copyPanel,#copyBtn')},{passive:true});
+document.addEventListener('click',e=>{
+  const panel=document.getElementById('copyPanel');
+  if(!panel.classList.contains('open'))return;
+  if(e.target.closest('#copyPanel,#copyBtn')||_cpDownInside)return;
+  if(e.detail!==0&&_cpDownX!==null&&Math.hypot(e.clientX-_cpDownX,e.clientY-_cpDownY)>10)return;
+  panel.classList.remove('open');
+});
+
+// ---- drag the lockscreen preview out to other apps/windows ----
+// Why the Xiaohongshu publish page reported "files length is 0":
+//  * Chromium historically discards the bytes of a JS-constructed File added
+//    via dataTransfer.items.add(file) when the drag leaves the source
+//    renderer (Firefox delivers it; newer Chromium is fixing image types).
+//  * Chromium's DownloadURL file-promise does not work with blob: URLs, so
+//    the old blob DownloadURL never became a file on the receiving page,
+//    and text/uri-list + text/html pointing at a blob: URL are unreadable
+//    cross-origin. The receiving uploader only saw link/html types, no Files.
+// Fix: hand over the composite on every channel that can carry real bytes:
+//  1. items.add(real File)         -> Firefox / new Chromium / same-page drops
+//  2. DownloadURL with a data: URI -> Chromium file promise (data URIs are
+//     fetchable by the download-drag machinery, blob: URLs are not); when
+//     dropped on another Chromium window this materialises as a real file,
+//     so the target's dataTransfer.files is populated.
+//  3. text/uri-list + text/html with the same data: URI -> uploaders that
+//     fall back to fetching the dragged image URL can actually read it.
+// dragstart must set data synchronously while compositing is async, so the
+// three backgrounds are pre-composited whenever batch/settings change
+// (selected background first, JPEG for speed/size, short debounce). A panel
+// whose composite is not ready yet refuses the drag (cursor:wait) instead
+// of silently dragging a link that uploaders reject as files length 0.
+let _dragCache=new Map(),_dragTimer=0,_dragBusy=false;
+const _dragKey=i=>BATCHES[cur][0]+'|'+i+'|'+JSON.stringify(LK);
+function dragReadyUI(){
+  document.querySelectorAll('.panel').forEach(pn=>{
+    const ready=_dragCache.has(_dragKey(+pn.dataset.i));
+    pn.classList.toggle('dragwait',!ready);
+    pn.title=ready?'点击复制锁屏图（去小红书发布页 Ctrl+V 粘贴），也可拖拽到其他窗口':'锁屏图生成中，稍等再拖';
+    const di=pn.querySelector('.dragimg');if(di){const en=_dragCache.get(_dragKey(+pn.dataset.i));if(en&&di.src!==en.dataUrl)di.src=en.dataUrl;di.style.display=ready?'block':'none'}
+  });
+}
+function scheduleDragPrep(){
+  clearTimeout(_dragTimer);
+  _dragTimer=setTimeout(prepareDrag,200);
+  dragReadyUI();
+}
+async function prepareDrag(){
+  if(isMobile())return; // mouse drag-out is desktop-only, save mobile CPU
+  if(_dragBusy){scheduleDragPrep();return}
+  const order=[bg,0,1,2].filter((v,i,a)=>a.indexOf(v)===i); // selected first
+  const keys=[0,1,2].map(_dragKey),token=BATCHES[cur][0]+'|'+JSON.stringify(LK);
+  if(keys.every(k=>_dragCache.has(k))){dragReadyUI();return}
+  _dragBusy=true;
+  try{
+    for(const i of order){
+      const k=_dragKey(i);if(_dragCache.has(k))continue;
+      const c=await lkComposite(i);if(!c)continue;
+      // batch/settings changed mid-composite: this canvas no longer matches
+      // its key, discard it and re-prepare for the new state
+      if(token!==BATCHES[cur][0]+'|'+JSON.stringify(LK)){scheduleDragPrep();return}
+      const dataUrl=c.toDataURL('image/jpeg',.92);
+      const bin=atob(dataUrl.slice(dataUrl.indexOf(',')+1)),bytes=new Uint8Array(bin.length);
+      for(let j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j);
+      const blob=new Blob([bytes],{type:'image/jpeg'});
+      // ASCII filename: DownloadURL is mime:name:url, non-ASCII/colons in
+      // the name break parsing in some Chromium/OS drop paths
+      const name=`${BATCHES[cur][0]}-lockscreen-${i+1}.jpg`;
+      _dragCache.set(k,{blob,dataUrl,file:new File([blob],name,{type:'image/jpeg'}),name});
+      dragReadyUI(); // selected panel becomes draggable as soon as it is ready
+    }
+    // prune composites for other batches/settings so data URLs do not pile up
+    for(const k of _dragCache.keys())if(!keys.includes(k))_dragCache.delete(k);
+  }finally{_dragBusy=false;dragReadyUI()}
+}
+stage.addEventListener('dragstart',e=>{
+  const panel=e.target.closest('.panel');if(!panel||isMobile())return;
+  const i=+panel.dataset.i,entry=_dragCache.get(_dragKey(i)),dt=e.dataTransfer;
+  if(!entry){ // not composited yet: refuse rather than drag a useless link
+    e.preventDefault();scheduleDragPrep();return;
+  }
+  dt.effectAllowed='copy';
+  try{dt.items.add(entry.file)}catch(_){}
+  try{dt.setData('DownloadURL',`image/jpeg:${entry.name}:${entry.dataUrl}`)}catch(_){}
+  dt.setData('text/uri-list',entry.dataUrl);
+  dt.setData('text/html',`<img src="${entry.dataUrl}" alt="${entry.name}">`);
+  try{dt.setDragImage(panel,panel.clientWidth/2,panel.clientHeight/2)}catch(_){}
+});
+// ---- copy lockscreen image to clipboard (reliable Xiaohongshu path) ----
+// Dragging into some uploaders still yields files length 0 in Chromium, so
+// clicking the selected panel copies the composite PNG; paste with Ctrl+V
+// on the Xiaohongshu publish page.
+let _toastT=0;
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(_toastT);_toastT=setTimeout(()=>t.style.display='none',3200)}
+async function copyLockImage(i){
+  try{
+    const blobP=(async()=>{const c=await lkComposite(i);if(!c)throw 0;return await new Promise(r=>c.toBlob(r,'image/png'))})();
+    await navigator.clipboard.write([new ClipboardItem({'image/png':blobP})]);
+    toast('已复制锁屏图，去小红书发布页按 Ctrl+V 粘贴');
+  }catch(e){
+    try{const c=await lkComposite(i);const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+      await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+      toast('已复制锁屏图，去小红书发布页按 Ctrl+V 粘贴');
+    }catch(_){toast('复制失败，请点「锁屏」下载后上传')}
+  }
+}
+lkBind();
+render();
+</script></body></html>
