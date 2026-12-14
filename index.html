@@ -647,19 +647,25 @@ document.addEventListener('click',e=>{
 //     so the target's dataTransfer.files is populated.
 //  3. text/uri-list + text/html with the same data: URI -> uploaders that
 //     fall back to fetching the dragged image URL can actually read it.
+// One drag carries ALL THREE backgrounds of the current batch together
+// (user wants one drag into the Xiaohongshu publish page to add 3 images):
+//  1. items.add(file) x3          -> dataTransfer.files has 3 files
+//  2. DownloadURL-list (JSON)     -> new Chromium multi-file promise;
+//     plain DownloadURL stays as the single-file fallback (first image)
+//  3. text/uri-list (3 data URIs, CRLF) + text/html (3 <img>) fallback
 // dragstart must set data synchronously while compositing is async, so the
 // three backgrounds are pre-composited whenever batch/settings change
-// (selected background first, JPEG for speed/size, short debounce). A panel
-// whose composite is not ready yet refuses the drag (cursor:wait) instead
-// of silently dragging a link that uploaders reject as files length 0.
+// (selected background first, JPEG for speed/size, short debounce). Until
+// ALL THREE composites are ready every panel refuses the drag (cursor:wait)
+// instead of dragging 1-2 images or a link uploaders reject as files 0.
 let _dragCache=new Map(),_dragTimer=0,_dragBusy=false;
 const _dragKey=i=>BATCHES[cur][0]+'|'+i+'|'+JSON.stringify(LK);
 function dragReadyUI(){
+  const allReady=[0,1,2].every(i=>_dragCache.has(_dragKey(i)));
   document.querySelectorAll('.panel').forEach(pn=>{
-    const ready=_dragCache.has(_dragKey(+pn.dataset.i));
-    pn.classList.toggle('dragwait',!ready);
-    pn.title=ready?'点击复制锁屏图（去小红书发布页 Ctrl+V 粘贴），也可拖拽到其他窗口':'锁屏图生成中，稍等再拖';
-    const di=pn.querySelector('.dragimg');if(di){const en=_dragCache.get(_dragKey(+pn.dataset.i));if(en&&di.src!==en.dataUrl)di.src=en.dataUrl;di.style.display=ready?'block':'none'}
+    pn.classList.toggle('dragwait',!allReady);
+    pn.title=allReady?'拖拽一次带三张锁屏图到小红书发布页；点击复制当前锁屏图（Ctrl+V 粘贴）':'三张锁屏图生成中，稍等再拖';
+    const di=pn.querySelector('.dragimg');if(di){const en=_dragCache.get(_dragKey(+pn.dataset.i));if(en&&di.src!==en.dataUrl)di.src=en.dataUrl;di.style.display=allReady?'block':'none'}
   });
 }
 function scheduleDragPrep(){
@@ -689,7 +695,7 @@ async function prepareDrag(){
       // the name break parsing in some Chromium/OS drop paths
       const name=`${BATCHES[cur][0]}-lockscreen-${i+1}.jpg`;
       _dragCache.set(k,{blob,dataUrl,file:new File([blob],name,{type:'image/jpeg'}),name});
-      dragReadyUI(); // selected panel becomes draggable as soon as it is ready
+      dragReadyUI(); // panels become draggable only once all 3 are ready
     }
     // prune composites for other batches/settings so data URLs do not pile up
     for(const k of _dragCache.keys())if(!keys.includes(k))_dragCache.delete(k);
@@ -697,15 +703,18 @@ async function prepareDrag(){
 }
 stage.addEventListener('dragstart',e=>{
   const panel=e.target.closest('.panel');if(!panel||isMobile())return;
-  const i=+panel.dataset.i,entry=_dragCache.get(_dragKey(i)),dt=e.dataTransfer;
-  if(!entry){ // not composited yet: refuse rather than drag a useless link
+  const entries=[0,1,2].map(i=>_dragCache.get(_dragKey(i))),dt=e.dataTransfer;
+  if(entries.some(en=>!en)){ // all 3 must be ready: refuse a partial drag
     e.preventDefault();scheduleDragPrep();return;
   }
   dt.effectAllowed='copy';
-  try{dt.items.add(entry.file)}catch(_){}
-  try{dt.setData('DownloadURL',`image/jpeg:${entry.name}:${entry.dataUrl}`)}catch(_){}
-  dt.setData('text/uri-list',entry.dataUrl);
-  dt.setData('text/html',`<img src="${entry.dataUrl}" alt="${entry.name}">`);
+  // 3 real files, background order 1-2-3 regardless of which panel is grabbed
+  for(const en of entries){try{dt.items.add(en.file)}catch(_){}}
+  // new Chromium multi-file promise; plain DownloadURL = single fallback
+  try{dt.setData('DownloadURL-list',JSON.stringify(entries.map(en=>({type:'image/jpeg',name:en.name,url:en.dataUrl}))))}catch(_){}
+  try{dt.setData('DownloadURL',`image/jpeg:${entries[0].name}:${entries[0].dataUrl}`)}catch(_){}
+  dt.setData('text/uri-list',entries.map(en=>en.dataUrl).join('\r\n'));
+  dt.setData('text/html',entries.map(en=>`<img src="${en.dataUrl}" alt="${en.name}">`).join(''));
   try{dt.setDragImage(panel,panel.clientWidth/2,panel.clientHeight/2)}catch(_){}
 });
 // ---- copy lockscreen image to clipboard (reliable Xiaohongshu path) ----
