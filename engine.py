@@ -1,13 +1,8 @@
 #!/usr/bin/env python3
-"""平铺矢量分层壁纸工作流引擎 v2。
-
-规格(2026-12-13 用户纠正后):
-- 完整一张 1440x2560(9:16)竖版壁纸,图案在整张画布自由排布,不是无缝四方连图、不平铺重复。
-- 尽可能手绘感:轮廓线逐段变粗细(提按)、线条带抖动、胡须等线条收尖,禁止粗细一致的描边。
-- 分层输出:1 张顶层透明前景 + 3 张底部背景,各自单独输出 PNG+SVG;另附合成预览图供查看/发布。
-输入 brief.json(分析 Agent 提炼)或 --theme 主题词自动生成。
-依赖:Python 标准库 + cairosvg(或 resvg)+ Pillow/numpy(质检/总览)。
-"""
+"""平铺矢量分层壁纸引擎。接手先读 README.md→AGENTS.md（最高优先级），本注释与之冲突以AGENTS为准。
+规格：1440x2560，720x1280单元2x2不规则重复；1透明前景+3背景 PNG/SVG，合成仅预览。
+线条全圆润无尖角、颜色浅但粗细不变、胡须各不同浅色；旧元素库禁用、造型≤2次、主角≥3种全正面。
+确认门：三张完整图确认后才上传网盘/推画廊。依赖 cairosvg/Pillow/numpy。"""
 import argparse, json, math, os, random, subprocess
 from datetime import date
 
