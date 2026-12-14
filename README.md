@@ -24,9 +24,13 @@
 - 每次改规则同步 README/AGENTS/docs/prompts/engine 并推仓库。
 
 ## 仓库内容
-`engine.py`绘制引擎，`index.html`单文件画廊，`gallery/dl/fg/bg-*.jpg/png`画廊图（dl为2160×3840下载图），`docs/`规则，`prompts/`提示词，`examples/`示例。4K分层成品在百度网盘`同步空间/壁纸库/Cute壁纸/`。
+`engine.py`绘制引擎，`index.html`单文件画廊，`assets/`画廊图（gallery/dl/fg/bg）（dl为2160×3840下载图），`docs/`规则，`prompts/`提示词，`examples/`示例。4K分层成品在百度网盘`同步空间/壁纸库/Cute壁纸/`。
 ```bash
 pip install -r requirements.txt
 python3 engine.py --theme "主题关键词"
 ```
 已确认批次：01粉色小熊圣诞 02三花狸花猫圣诞 03小狗新年 04长毛猫圣诞 05圣诞小狐狸 06音乐布偶猫 07圣诞晚餐 08工作小狗圣诞 09画画小猫咪 10圣诞小猪 11雪纳瑞圣诞 12草莓小熊。
+
+
+## 图片路径
+- 画廊图片全部在 `assets/`：`assets/gallery-NN-{1,2,3}.jpg`、`assets/dl-NN-{1,2,3}.jpg`、`assets/fg-NN.png`、`assets/bg-NN-{1,2,3}.jpg`。未来批次图片一律放 assets/，根目录不放图片（仓库主页直接看到 README，不被图片刷屏）；index.html 引用带 `assets/` 前缀。
