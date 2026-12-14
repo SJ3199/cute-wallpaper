@@ -104,7 +104,7 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
 <div id="toast"></div>
 <nav class="bar">
   <button id="openGrid">全部</button>
-  <button id="lockBtn">设置</button><a id="dlBtn" download>原图</a><button id="dlLock">锁屏</button><button id="copyBtn">文案</button>
+  <button id="lockBtn">设置</button><a id="dlBtn" download>原图</a><button id="dlLock" title="一次下载本组3张锁屏图，下载后在下载文件夹全选拖入小红书发布页">锁屏</button><button id="copyBtn">文案</button>
 </nav>
 <aside id="copyPanel"><h3>文案</h3>
 <div class="lbl">标题</div><div class="txt" id="copyTitleTxt"></div>
@@ -568,12 +568,41 @@ async function lkComposite(bgIdx){
     return c;
   }catch(e){return null}
 }
+// Reliable Xiaohongshu flow (browser-to-browser 3-image drag still fails
+// there): one click on 锁屏 downloads ALL THREE lockscreen composites of
+// the current batch as separate PNG files, sequentially. The user then
+// selects the 3 files in the Downloads folder and drags them into the
+// Xiaohongshu publish page (OS file drag, which uploaders accept).
+// Click-to-copy (ClipboardItem, Ctrl+V) stays as the single-image path.
+let _lkExporting=false;
 async function lkExport(){
-  const b=BATCHES[cur],c=await lkComposite();
-  if(!c){alert('锁屏预览导出失败，请重试');return}
-  const a=document.createElement('a');
-  a.download=`${b[0]}-${b[1]}-背景${bg+1}_锁屏.png`;
-  a.href=c.toDataURL('image/png');a.click();
+  if(_lkExporting)return;
+  _lkExporting=true;
+  const btn=document.getElementById('dlLock'),b=BATCHES[cur],batchNo=b[0],batchName=b[1],oldTxt=btn.textContent;
+  btn.disabled=true;btn.textContent='下载中';
+  toast('正在生成3张锁屏图…',6000);
+  try{
+    const files=[];
+    for(let i=0;i<3;i++){
+      if(BATCHES[cur][0]!==batchNo)throw 0; // batch switched mid-export
+      const c=await lkComposite(i);if(!c)throw 0;
+      const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)throw 0;
+      files.push({blob,name:`${batchNo}-${batchName}-背景${i+1}_锁屏.png`});
+    }
+    // trigger the 3 downloads one by one with a gap; some browsers ask
+    // once whether this site may download multiple files (allow it)
+    for(let i=0;i<files.length;i++){
+      const url=URL.createObjectURL(files[i].blob),a=document.createElement('a');
+      a.download=files[i].name;a.href=url;document.body.append(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),4000);
+      if(i<files.length-1)await new Promise(r=>setTimeout(r,450));
+    }
+    toast('已下载3张锁屏图：打开下载文件夹，全选这3张拖入小红书发布页（浏览器若问是否允许多个下载，点允许）',9000);
+  }catch(e){
+    toast('锁屏图下载失败，请重试；也可点击画面复制后 Ctrl+V 粘贴',6000);
+  }finally{
+    _lkExporting=false;btn.disabled=false;btn.textContent=oldTxt;
+  }
 }
 
 
@@ -664,7 +693,7 @@ function dragReadyUI(){
   const allReady=[0,1,2].every(i=>_dragCache.has(_dragKey(i)));
   document.querySelectorAll('.panel').forEach(pn=>{
     pn.classList.toggle('dragwait',!allReady);
-    pn.title=allReady?'拖拽一次带三张锁屏图到小红书发布页；点击复制当前锁屏图（Ctrl+V 粘贴）':'三张锁屏图生成中，稍等再拖';
+    pn.title=allReady?'点击复制当前锁屏图（Ctrl+V 粘贴）；三张一起发：点「锁屏」一次下载3张，再在下载文件夹全选拖入小红书':'三张锁屏图生成中，稍等';
     const di=pn.querySelector('.dragimg');if(di){const en=_dragCache.get(_dragKey(+pn.dataset.i));if(en&&di.src!==en.dataUrl)di.src=en.dataUrl;di.style.display=allReady?'block':'none'}
   });
 }
@@ -722,7 +751,7 @@ stage.addEventListener('dragstart',e=>{
 // clicking the selected panel copies the composite PNG; paste with Ctrl+V
 // on the Xiaohongshu publish page.
 let _toastT=0;
-function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(_toastT);_toastT=setTimeout(()=>t.style.display='none',3200)}
+function toast(msg,ms){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(_toastT);_toastT=setTimeout(()=>t.style.display='none',ms||3200)}
 async function copyLockImage(i){
   try{
     const blobP=(async()=>{const c=await lkComposite(i);if(!c)throw 0;return await new Promise(r=>c.toBlob(r,'image/png'))})();
@@ -732,7 +761,7 @@ async function copyLockImage(i){
     try{const c=await lkComposite(i);const blob=await new Promise(r=>c.toBlob(r,'image/png'));
       await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
       toast('已复制锁屏图，去小红书发布页按 Ctrl+V 粘贴');
-    }catch(_){toast('复制失败，请点「锁屏」下载后上传')}
+    }catch(_){toast('复制失败，请点「锁屏」一次下载3张，再全选拖入小红书',6000)}
   }
 }
 lkBind();
