@@ -244,7 +244,7 @@ let _lockHTML='';function render(){
                    cloneImg(`assets/fg-${nb[0]}.png`,'','','fgNext'),
                    cloneImg(`assets/fg-${pb[0]}.png`,'','','fgPrev'));
     fgLayer.insertAdjacentHTML('beforeend',_lockHTML);
-    applyBg(0,false);enterAnim(mobile,0);
+    applyBg(0,false);
   }else{bgTrack.innerHTML='';fgLayer.innerHTML='';
     track.innerHTML='';
     [0,1,2].forEach(i=>{
@@ -279,7 +279,7 @@ stage.addEventListener('touchmove',e=>{
   if(!axis&&Math.hypot(dx,dy)>8)axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
   if(axis==='x'){e.preventDefault();window._dir=dx<0?1:-1;if(!window._raf)window._raf=requestAnimationFrame(()=>{window._raf=0;applyBg(dx,false)})}
 },{passive:false});
-stage.addEventListener('touchend',()=>{
+stage.addEventListener('touchend',()=>{if(window._raf){cancelAnimationFrame(window._raf);window._raf=0;applyBg(dx,false)}
   if(!isMobile()||grid.classList.contains('open'))return;
   if(axis==='x'){
     const w=mobile.clientWidth||innerWidth,vel=Math.abs(dx)/Math.max(1,Date.now()-t0);
