@@ -32,10 +32,10 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
  #stage{padding:10px 0 76px;touch-action:pan-y}
  #track{display:none}
  #mobile{display:block;position:relative;aspect-ratio:1179/2556;width:min(96vw,calc((100dvh - 96px)*1179/2556));border-radius:16px;overflow:hidden;background:#241d18;box-shadow:0 18px 48px rgba(0,0,0,.45)}
- #bgTrack{position:absolute;inset:0;display:flex;will-change:transform;transform:translate3d(-100%,0,0);backface-visibility:hidden;contain:layout paint}
+ #bgTrack{position:absolute;inset:0;z-index:1;display:flex;will-change:transform;transform:translate3d(-100%,0,0)}
  #bgTrack .slide{flex:0 0 100%;height:100%}
  #bgTrack img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
- #fgLayer{position:absolute;inset:0;z-index:2;contain:layout paint;pointer-events:none}
+ #fgLayer{position:absolute;inset:0;z-index:2;pointer-events:none}
  #fgLayer img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}#fgNext,#fgPrev{opacity:0;will-change:opacity}
  #bgLabel{position:absolute;left:10px;top:10px;z-index:3;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);padding:4px 10px;border-radius:999px;font-size:12px}
  .bar{gap:6px;padding:7px 8px}
