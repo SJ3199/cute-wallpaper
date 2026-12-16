@@ -271,38 +271,65 @@ document.getElementById('openGrid').onclick=()=>grid.classList.add('open');
 document.getElementById('closeGrid').onclick=()=>grid.classList.remove('open');
 grid.addEventListener('click',e=>{if(e.target===grid||e.target.classList.contains('wrap'))grid.classList.remove('open')});
 // mobile swipe: only background track follows finger, foreground stays fixed; tap does nothing
-let tx=0,ty=0,dx=0,dy=0,axis='',t0=0;
-stage.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;dx=0;dy=0;axis='';t0=Date.now()},{passive:true});
+// Grabbing the track mid-settle must continue from its current on-screen
+// position (baseDx), never snap back to centre; touchcancel and mobile
+// browser-chrome resizes must not reset the track either.
+let tx=0,ty=0,dx=0,dy=0,axis='',t0=0,baseDx=0,touching=false,_settleToken=0;
+function trackOffset(){
+  const w=mobile.clientWidth||innerWidth,m=new DOMMatrixReadOnly(getComputedStyle(bgTrack).transform);
+  return m.e+w;
+}
+stage.addEventListener('touchstart',e=>{
+  if(e.touches.length>1)return;
+  touching=true;_settleToken++;tx=e.touches[0].clientX;ty=e.touches[0].clientY;dx=0;dy=0;axis='';t0=Date.now();
+  baseDx=isMobile()?trackOffset():0;
+  if(Math.abs(baseDx)>0.5){bgTrack.style.transition='none';
+    bgTrack.style.transform=`translate3d(calc(-100% + ${baseDx}px),0,0)`}
+},{passive:true});
 stage.addEventListener('touchmove',e=>{
   if(!isMobile()||grid.classList.contains('open'))return;
   dx=e.touches[0].clientX-tx;dy=e.touches[0].clientY-ty;
   if(!axis&&Math.hypot(dx,dy)>8)axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
-  if(axis==='x'){e.preventDefault();window._dir=dx<0?1:-1;if(!window._raf)window._raf=requestAnimationFrame(()=>{window._raf=0;applyBg(dx,false)})}
+  if(axis==='x'){e.preventDefault();const eff=baseDx+dx;window._dir=eff<0?1:-1;
+    if(!window._raf)window._raf=requestAnimationFrame(()=>{window._raf=0;applyBg(eff,false)})}
 },{passive:false});
-stage.addEventListener('touchend',()=>{if(window._raf){cancelAnimationFrame(window._raf);window._raf=0;applyBg(dx,false)}
+function settleBack(dur){
+  bgTrack.style.transition=`transform ${dur}ms cubic-bezier(.22,.9,.28,1)`;
+  bgTrack.style.transform='translate3d(-100%,0,0)';
+  ['fgNext','fgPrev'].forEach(id=>{const el=document.getElementById(id);
+    if(el){el.style.transition=`opacity ${dur}ms ease-out`;el.style.opacity=0}});
+}
+stage.addEventListener('touchcancel',()=>{
+  touching=false;
+  if(window._raf){cancelAnimationFrame(window._raf);window._raf=0}
+  if(isMobile()&&axis==='x')settleBack(240);
+  axis='';baseDx=0;
+},{passive:true});
+stage.addEventListener('touchend',()=>{touching=false;
+  const eff=baseDx+dx;
+  if(window._raf){cancelAnimationFrame(window._raf);window._raf=0;applyBg(eff,false)}
   if(!isMobile()||grid.classList.contains('open'))return;
   if(axis==='x'){
     const w=mobile.clientWidth||innerWidth,vel=Math.abs(dx)/Math.max(1,Date.now()-t0);
-    if(Math.abs(dx)>w*0.18||vel>0.45){
-      const dir=dx<0?1:-1,t=BATCHES.length*3;
-      const remain=Math.max(0,w-Math.abs(dx)),dur=Math.min(420,Math.max(180,remain/Math.max(vel,0.9)));
+    if(Math.abs(eff)>w*0.18||vel>0.45){
+      const dir=eff<0?1:-1,t=BATCHES.length*3;
+      const remain=Math.max(0,w-Math.abs(eff)),dur=Math.min(420,Math.max(180,remain/Math.max(vel,0.9)));
       bgTrack.style.transition=`transform ${dur}ms cubic-bezier(.22,.9,.28,1)`;
       bgTrack.style.transform=`translate3d(calc(${-100-dir*100}%),0,0)`;
       const fn=document.getElementById(dir>0?'fgNext':'fgPrev');if(fn){fn.style.transition=`opacity ${dur}ms ease-out`;fn.style.opacity=1}
-      let done=false;const fin=()=>{if(done)return;done=true;const q=(((cur*3+bg+dir)%t)+t)%t;cur=Math.floor(q/3);bg=q%3;render()};
+      let done=false;const tok=++_settleToken,fin=()=>{if(done||tok!==_settleToken)return;done=true;const q=(((cur*3+bg+dir)%t)+t)%t;cur=Math.floor(q/3);bg=q%3;render()};
       bgTrack.addEventListener('transitionend',fin,{once:true});setTimeout(fin,dur+60);
     }else{
-      const dur=Math.min(360,Math.max(160,Math.abs(dx)/Math.max(vel,0.7)));
-      bgTrack.style.transition=`transform ${dur}ms cubic-bezier(.22,.9,.28,1)`;
-      bgTrack.style.transform='translate3d(-100%,0,0)';
-      ['fgNext','fgPrev'].forEach(id=>{const el=document.getElementById(id);if(el){el.style.transition=`opacity ${dur}ms ease-out`;el.style.opacity=0}});
+      const dur=Math.min(360,Math.max(160,Math.abs(eff)/Math.max(vel,0.7)));
+      settleBack(dur);
       syncMeta()}
   }else if(axis==='y'&&Math.abs(dy)>60){
     switchBatch(dy<0?1:-1);
   }
+  baseDx=0;
 },{passive:true});
 addEventListener('contextmenu',e=>{if(e.target.tagName==='IMG')e.preventDefault()});
-let _wasMobile=isMobile(),_rz;addEventListener('resize',()=>{applyBg(0,false);clearTimeout(_rz);_rz=setTimeout(()=>{if(isMobile()!==_wasMobile){_wasMobile=isMobile();render()}},150)});
+let _wasMobile=isMobile(),_rz;addEventListener('resize',()=>{if(!touching)applyBg(0,false);clearTimeout(_rz);_rz=setTimeout(()=>{if(isMobile()!==_wasMobile){_wasMobile=isMobile();render()}},150)});
 addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft'){const t=BATCHES.length*3,q=(((cur*3+bg-1)%t)+t)%t;cur=Math.floor(q/3);bg=q%3;render()}
   if(e.key==='ArrowRight'){const t=BATCHES.length*3,q=(cur*3+bg+1)%t;cur=Math.floor(q/3);bg=q%3;render()}
