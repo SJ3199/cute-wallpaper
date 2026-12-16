@@ -2,3 +2,4 @@ output/
 网盘交付/
 __pycache__/
 *.pyc
+engine/node_modules/
