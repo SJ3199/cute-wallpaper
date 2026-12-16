@@ -239,11 +239,12 @@ let _lockHTML='';function render(){
       bgTrack.append(slide);
     });
     const nb=seq(pos+1)[0],pb=seq(pos-1)[0];
+    const _lock=fgLayer.querySelector('.lock');
     fgLayer.innerHTML='';
     fgLayer.append(cloneImg(`assets/fg-${b[0]}.png`,'',b[1]),
                    cloneImg(`assets/fg-${nb[0]}.png`,'','','fgNext'),
                    cloneImg(`assets/fg-${pb[0]}.png`,'','','fgPrev'));
-    fgLayer.insertAdjacentHTML('beforeend',_lockHTML);
+    if(_lock)fgLayer.append(_lock);else fgLayer.insertAdjacentHTML('beforeend',_lockHTML);
     applyBg(0,false);
   }else{bgTrack.innerHTML='';fgLayer.innerHTML='';
     track.innerHTML='';
