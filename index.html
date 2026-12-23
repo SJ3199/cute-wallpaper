@@ -804,8 +804,11 @@ stage.addEventListener('dragstart',e=>{
 // Dragging into some uploaders still yields files length 0 in Chromium, so
 // clicking the selected panel copies the composite PNG; paste with Ctrl+V
 // on the Xiaohongshu publish page.
-let _toastT=0;
-function toast(msg,ms){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(_toastT);_toastT=setTimeout(()=>t.style.display='none',ms||3200)}
+let _toastT=0,_toastAt=0;
+function hideToast(){const t=document.getElementById('toast');t.style.display='none';clearTimeout(_toastT)}
+function toast(msg,ms){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';_toastAt=Date.now();clearTimeout(_toastT);_toastT=setTimeout(hideToast,ms||3200)}
+// any new click/tap dismisses the toast so it never blocks the next action
+document.addEventListener('pointerdown',()=>{if(Date.now()-_toastAt>80)hideToast()},true);
 async function copyLockImage(i){
   try{
     const blobP=(async()=>{const c=await lkComposite(i);if(!c)throw 0;return await new Promise(r=>c.toBlob(r,'image/png'))})();
