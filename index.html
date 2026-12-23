@@ -130,7 +130,8 @@ img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit
 <div class="row"><button id="lkReset">重置参数</button><button id="lkClose">收起</button></div></aside>
 <section id="grid"><button id="closeGrid">‹ 返回</button><div class="wrap"><h2>全部</h2><div class="cards" id="cards"></div></div></section>
 <script>
-const BATCHES=[["01", "粉色小熊圣诞"], ["02", "三花狸花猫圣诞"], ["03", "小狗新年"], ["04", "长毛猫圣诞"], ["05", "圣诞小狐狸"], ["06", "音乐布偶猫"], ["07", "圣诞晚餐"], ["08", "工作小狗圣诞"], ["09", "画画小猫咪"], ["10", "圣诞小猪"], ["11", "雪纳瑞圣诞"], ["12", "草莓小熊"], ["13", "牛仔猫咪"], ["14", "小馋猫"], ["15", "空姐机长猫咪"], ["16", "圣诞老人雪人"], ["17", "企鹅北极熊圣诞"], ["18", "吃蜂蜜小熊"], ["19", "草莓蝴蝶结小熊"], ["20", "雪地小狗"], ["21", "数学教师小猫"], ["23", "跨年倒数小羊"], ["24", "冬至饺子汤圆小羊"], ["26", "圣诞企鹅"], ["30", "新年小猪"], ["31", "冬季猫头鹰"], ["32", "圣诞驯鹿"], ["33", "新年小狗"], ["34", "冬季水豚"]];
+const ASSET_BASE='https://wallpaper.deepeed.dpdns.org/assets/';
+const BATCHES=[["01", "粉色小熊圣诞"], ["02", "三花狸花猫圣诞"], ["03", "小狗新年"], ["04", "长毛猫圣诞"], ["05", "圣诞小狐狸"], ["06", "音乐布偶猫"], ["07", "圣诞晚餐"], ["08", "工作小狗圣诞"], ["09", "画画小猫咪"], ["10", "圣诞小猪"], ["11", "雪纳瑞圣诞"], ["12", "草莓小熊"], ["13", "牛仔猫咪"], ["14", "小馋猫"], ["15", "空姐机长猫咪"], ["16", "圣诞老人雪人"], ["17", "企鹅北极熊圣诞"], ["18", "吃蜂蜜小熊"], ["19", "草莓蝴蝶结小熊"], ["20", "雪地小狗"], ["21", "数学教师小猫"], ["23", "跨年倒数小羊"], ["24", "冬至饺子汤圆小羊"], ["26", "圣诞企鹅"], ["30", "新年小猪"], ["31", "冬季猫头鹰"], ["32", "圣诞驯鹿"], ["33", "新年小狗"], ["34", "冬季水豚"], ["35", "新年熊猫"], ["36", "冬季海豹"], ["37", "新年小马"], ["38", "冬季小仓鼠"], ["39", "新年考拉"], ["40", "冬季小兔"], ["43", "新年小羊"]];
 let cur=0,bg=0;
 const stage=document.getElementById('stage'),track=document.getElementById('track'),
 dlBtn=document.getElementById('dlBtn'),bgTrack=document.getElementById('bgTrack'),fgLayer=document.getElementById('fgLayer'),
@@ -144,7 +145,7 @@ function syncMeta(){
   const b=BATCHES[cur];
   bgLabel.textContent=`背景 ${bg+1}`;
   copyFill();
-  dlBtn.href=`assets/dl-${b[0]}-${bg+1}.jpg`;
+  dlBtn.href=`${ASSET_BASE}dl-${b[0]}-${bg+1}.jpg`;
   dlBtn.setAttribute('download',`dl-${b[0]}-${bg+1}.jpg`);
   track.querySelectorAll('.panel').forEach((el,i)=>el.classList.toggle('sel',i===bg));
   document.querySelectorAll('.card').forEach((c,i)=>c.classList.toggle('on',i===cur));
@@ -177,7 +178,7 @@ function cloneImg(url,cls,alt,id){
   if(id)img.id=id;else img.removeAttribute('id');
   return img;
 }
-const batchUrls=b=>[`assets/fg-${b[0]}.png`,...[1,2,3].map(i=>`assets/bg-${b[0]}-${i}.jpg`)];
+const batchUrls=b=>[`${ASSET_BASE}fg-${b[0]}.png`,...[1,2,3].map(i=>`${ASSET_BASE}bg-${b[0]}-${i}.jpg`)];
 let _preQueue=[],_preActive=0,_preScheduled=false;
 const PRELOAD_RADIUS=4;
 function pumpPreload(){
@@ -235,15 +236,15 @@ let _lockHTML='';function render(){
     [pos-1,pos,pos+1].forEach(p=>{
       const[bb,ii]=seq(p),slide=document.createElement('div');
       slide.className='slide';
-      slide.append(cloneImg(`assets/bg-${bb[0]}-${ii+1}.jpg`,'',''));
+      slide.append(cloneImg(`${ASSET_BASE}bg-${bb[0]}-${ii+1}.jpg`,'',''));
       bgTrack.append(slide);
     });
     const nb=seq(pos+1)[0],pb=seq(pos-1)[0];
     const _lock=fgLayer.querySelector('.lock');
     fgLayer.innerHTML='';
-    fgLayer.append(cloneImg(`assets/fg-${b[0]}.png`,'',b[1]),
-                   cloneImg(`assets/fg-${nb[0]}.png`,'','','fgNext'),
-                   cloneImg(`assets/fg-${pb[0]}.png`,'','','fgPrev'));
+    fgLayer.append(cloneImg(`${ASSET_BASE}fg-${b[0]}.png`,'',b[1]),
+                   cloneImg(`${ASSET_BASE}fg-${nb[0]}.png`,'','','fgNext'),
+                   cloneImg(`${ASSET_BASE}fg-${pb[0]}.png`,'','','fgPrev'));
     if(_lock)fgLayer.append(_lock);else fgLayer.insertAdjacentHTML('beforeend',_lockHTML);
     applyBg(0,false);
   }else{bgTrack.innerHTML='';fgLayer.innerHTML='';
@@ -251,8 +252,8 @@ let _lockHTML='';function render(){
     [0,1,2].forEach(i=>{
       const p=document.createElement('div');
       p.className='panel'+(i===bg?' sel':'');p.dataset.i=i;p.draggable=true;p.title='可拖拽到其他窗口';
-      p.append(cloneImg(`assets/bg-${b[0]}-${i+1}.jpg`,'bgimg',''),
-               cloneImg(`assets/fg-${b[0]}.png`,'fgimg',`${b[1]} 背景${i+1}`));
+      p.append(cloneImg(`${ASSET_BASE}bg-${b[0]}-${i+1}.jpg`,'bgimg',''),
+               cloneImg(`${ASSET_BASE}fg-${b[0]}.png`,'fgimg',`${b[1]} 背景${i+1}`));
       const label=document.createElement('span');
       label.textContent=`背景 ${i+1}`;p.append(label);
       p.insertAdjacentHTML('beforeend',_lockHTML);
@@ -265,7 +266,7 @@ let _lockHTML='';function render(){
   preloadWindow();
 }
 const cards=document.getElementById('cards');
-cards.innerHTML=BATCHES.map((b,i)=>`<div class="card" data-i="${i}"><img loading="lazy" src="assets/gallery-${b[0]}-1.jpg" alt="${b[1]}"><p>${b[0]} · ${b[1]}</p></div>`).join('');
+cards.innerHTML=BATCHES.map((b,i)=>`<div class="card" data-i="${i}"><img loading="lazy" src="${ASSET_BASE}gallery-${b[0]}-1.jpg" alt="${b[1]}"><p>${b[0]} · ${b[1]}</p></div>`).join('');
 cards.querySelectorAll('.card').forEach(c=>c.onclick=()=>{const n=+c.dataset.i;_enterDir=n===cur?0:(n>cur?1:-1);cur=n;bg=0;prioritizeBatch(cur);document.getElementById('grid').classList.remove('open');render()});
 const grid=document.getElementById('grid');
 document.getElementById('openGrid').onclick=()=>grid.classList.add('open');
@@ -470,7 +471,7 @@ async function lkComposite(bgIdx){
   const c=document.createElement('canvas');c.width=W;c.height=H;
   const x=c.getContext('2d');
   try{
-    const img=await loadImg(`assets/dl-${b[0]}-${bgIdx+1}.jpg`);
+    const img=await loadImg(`${ASSET_BASE}dl-${b[0]}-${bgIdx+1}.jpg`);
     await document.fonts.load('400 580px LockClock');
     const ink=LK.clockColor==='black'?'#111':'#fff',pad=LK.safePad*W,bright=LK.bright??.7;
     // backdrop = cover-cropped wallpaper + dim (web: fg/bg cover + .dim overlay;
@@ -675,7 +676,14 @@ const COPY={
 "34":{title:"冬季水豚来啦🦫",body:"针织帽、围巾、耳罩、热饮……十种造型的冬季水豚，配雪花、橘子和热可可。\n分层壁纸，前景透明，3张梦幻渐变背景任选，锁屏桌面都能搭。",tags:"#分层壁纸 #冬季壁纸 #水豚壁纸 #卡皮巴拉 #可爱壁纸 #手机壁纸 #iPhone壁纸 #治愈系壁纸 #原创壁纸 #Cute壁纸"},
 "19":{title:"草莓蝴蝶结小熊来啦🐻",body:"草莓熊、蝴蝶结熊、贝雷帽熊、长睫毛熊、粗框眼镜熊，十种造型错落排满屏幕🎀\n小草莓和金色小蝴蝶结填满空隙，三张背景换着用，锁屏甜度拉满。",tags:"#手机壁纸 #锁屏壁纸 #小熊壁纸 #草莓熊 #蝴蝶结 #可爱壁纸 #壁纸分享 #治愈系壁纸 #少女心壁纸 #粉色壁纸"},
 "18":{title:"吃蜂蜜的小熊来啦🐻",body:"棕熊、灰熊、粉熊、白熊抱着蜜罐，爱心眼睛和眼镜都安排上了🍯\n小花、爱心和波点挤满屏幕，三张背景换着用，锁屏甜度拉满。\n愿你每天都有蜂蜜般的甜。",tags:"#手机壁纸 #锁屏壁纸 #小熊壁纸 #吃蜂蜜的小熊 #可爱壁纸 #壁纸分享 #治愈系壁纸 #少女心壁纸 #奶油壁纸 #波点壁纸"},
-"15":{title:"空姐机长猫咪起飞啦✈️",body:"空姐猫和机长猫一起值飞，小飞机穿过云朵☁️\n蓝天白云的配色，锁屏一亮就想去旅行。\n下一站，是可爱的目的地。",tags:"#手机壁纸 #锁屏壁纸 #猫咪壁纸 #空姐猫咪 #机长猫咪 #飞机壁纸 #可爱壁纸 #壁纸分享 #治愈系壁纸 #萌宠壁纸"}
+"15":{title:"空姐机长猫咪起飞啦✈️",body:"空姐猫和机长猫一起值飞，小飞机穿过云朵☁️\n蓝天白云的配色，锁屏一亮就想去旅行。\n下一站，是可爱的目的地。",tags:"#手机壁纸 #锁屏壁纸 #猫咪壁纸 #空姐猫咪 #机长猫咪 #飞机壁纸 #可爱壁纸 #壁纸分享 #治愈系壁纸 #萌宠壁纸"},
+"35":{title:"新年熊猫来啦🐼",body:"圆耳朵、黑眼圈，十种造型的新年小熊猫挤满屏幕，配竹叶和星星。\n分层壁纸，前景透明，3张梦幻渐变背景任选，锁屏桌面都能搭。",tags:"#手机壁纸全屏高清 #手机壁纸ins小众 #原创壁纸可爱 #原创壁纸手绘 #可爱壁纸卡通 #可爱壁纸头像 #熊猫壁纸可爱 #熊猫壁纸卡通 #手机壁纸简约干净 #原创壁纸超可爱"},
+"36":{title:"冬季海豹来啦🦭",body:"圆滚滚的小海豹配雪花和冰蓝光晕，十种造型错落排满屏幕。\n分层壁纸，前景透明，3张梦幻渐变背景任选，锁屏桌面都能搭。",tags:"#手机壁纸全屏高清 #手机壁纸ins小众 #原创壁纸可爱 #原创壁纸手绘 #可爱壁纸卡通 #可爱壁纸头像 #海豹壁纸可爱 #海豹壁纸卡通 #手机壁纸简约干净 #原创壁纸超可爱"},
+"37":{title:"新年小马来啦🐴",body:"长脸大吻、竖耳朵，十种造型的新年小马配星星，奶油暖色超治愈。\n分层壁纸，前景透明，3张梦幻渐变背景任选，锁屏桌面都能搭。",tags:"#手机壁纸全屏高清 #手机壁纸ins小众 #原创壁纸可爱 #原创壁纸手绘 #可爱壁纸卡通 #可爱壁纸头像 #小马壁纸可爱 #小马壁纸卡通 #手机壁纸简约干净 #原创壁纸超可爱"},
+"38":{title:"冬季小仓鼠来啦🐹",body:"大腮帮、小门牙，十种造型的冬季小仓鼠，奶油粉配色软乎乎。\n分层壁纸，前景透明，3张梦幻渐变背景任选，锁屏桌面都能搭。",tags:"#手机壁纸全屏高清 #手机壁纸ins小众 #原创壁纸可爱 #原创壁纸手绘 #可爱壁纸卡通 #可爱壁纸头像 #仓鼠壁纸可爱 #仓鼠壁纸卡通 #手机壁纸简约干净 #原创壁纸超可爱"},
+"39":{title:"新年考拉来啦🐨",body:"大毛耳、大黑鼻，十种造型的新年小考拉配桉树叶，清新又治愈。\n分层壁纸，前景透明，3张梦幻渐变背景任选，锁屏桌面都能搭。",tags:"#手机壁纸全屏高清 #手机壁纸ins小众 #原创壁纸可爱 #原创壁纸手绘 #可爱壁纸卡通 #可爱壁纸头像 #考拉壁纸可爱 #考拉壁纸卡通 #手机壁纸简约干净 #原创壁纸超可爱"},
+"40":{title:"冬季小兔来啦🐰",body:"长耳朵、垂耳款、小门牙，十种造型的冬季小兔配细雪花，冰蓝奶油超梦幻。\n分层壁纸，前景透明，3张梦幻渐变背景任选，锁屏桌面都能搭。",tags:"#手机壁纸全屏高清 #手机壁纸ins小众 #原创壁纸可爱 #原创壁纸手绘 #可爱壁纸卡通 #可爱壁纸头像 #小兔壁纸可爱 #小兔壁纸卡通 #手机壁纸简约干净 #原创壁纸超可爱"},
+"43":{title:"新年小羊来啦🐑",body:"满圈羊毛卷、两侧弯角，十种造型的新年小羊配星星，紫粉渐变超梦幻。\n分层壁纸，前景透明，3张梦幻渐变背景任选，锁屏桌面都能搭。",tags:"#手机壁纸全屏高清 #手机壁纸ins小众 #原创壁纸可爱 #原创壁纸手绘 #可爱壁纸卡通 #可爱壁纸头像 #小羊壁纸可爱 #小羊壁纸卡通 #手机壁纸简约干净 #原创壁纸超可爱"}
 };
 function copyFill(){
   const c=COPY[BATCHES[cur][0]]||{title:BATCHES[cur][1],body:'',tags:'#手机壁纸 #锁屏壁纸 #可爱壁纸 #治愈系壁纸 #少女心壁纸 #萌宠壁纸 #手绘壁纸 #冬日壁纸 #高清壁纸 #壁纸分享'};
